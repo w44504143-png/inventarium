@@ -1,0 +1,51 @@
+"""Inventory decision assistant UI with deterministic fallback."""
+import datetime
+import tkinter as tk
+from tkinter import ttk, messagebox
+
+from decision_service import DecisionRequest, DecisionService
+
+class UI(tk.Toplevel):
+    def __init__(self, parent):
+        super().__init__(parent, name='decision_assistant')
+        self.engine=self.nametowidget('.').engine; self.title('Inventory Decision Assistant')
+        self.geometry('920x560'); self.transient(parent)
+        self.query=tk.StringVar(); self.quantity=tk.DoubleVar(value=1); self.planned=tk.StringVar(value=datetime.date.today().isoformat())
+        self.status=tk.StringVar(value='Enter a material and calculate. AI explanation is optional; rules remain available offline.')
+        self.result=None; self.candidates={}
+        self._build()
+    def _build(self):
+        form=ttk.LabelFrame(self,text='Decision request',padding=10); form.pack(fill=tk.X,padx=10,pady=10)
+        ttk.Label(form,text='Material name').grid(row=0,column=0,sticky='w'); ttk.Entry(form,textvariable=self.query,width=36).grid(row=0,column=1,padx=6)
+        ttk.Label(form,text='Required quantity').grid(row=0,column=2,sticky='w'); ttk.Entry(form,textvariable=self.quantity,width=10).grid(row=0,column=3,padx=6)
+        ttk.Label(form,text='Planned date (YYYY-MM-DD)').grid(row=0,column=4,sticky='w'); ttk.Entry(form,textvariable=self.planned,width=14).grid(row=0,column=5,padx=6)
+        ttk.Button(form,text='Calculate',command=self.calculate).grid(row=0,column=6,padx=8)
+        cols=('product','package','available','transit','shortage','location','batches')
+        self.tree=ttk.Treeview(self,columns=cols,show='headings',height=14)
+        labels=('Product','Package','Available labels','In transit','Shortage','Location','Eligible batches')
+        widths=(150,130,90,80,80,110,220)
+        for c,l,w in zip(cols,labels,widths): self.tree.heading(c,text=l); self.tree.column(c,width=w,anchor='center')
+        self.tree.pack(fill=tk.BOTH,expand=True,padx=10)
+        bottom=ttk.Frame(self); bottom.pack(fill=tk.X,padx=10,pady=10)
+        ttk.Label(bottom,textvariable=self.status,wraplength=700).pack(side=tk.LEFT,fill=tk.X,expand=True)
+        ttk.Button(bottom,text='Confirm selected suggestion',command=self.confirm).pack(side=tk.RIGHT)
+    def calculate(self):
+        try:
+            req=DecisionRequest(self.query.get(),float(self.quantity.get()),self.planned.get())
+            self.result=DecisionService(self.engine.con).calculate(req)
+            for item in self.tree.get_children(): self.tree.delete(item)
+            self.candidates={}
+            for c in self.result['candidates']:
+                self.candidates[c['candidate_id']]=c
+                self.tree.insert('',tk.END,iid=c['candidate_id'],values=(c['product_name'],c['packaging'],c['available'],c['in_transit'],c['shortage'],c['location'],c['batches'] or 'Unknown'))
+            self.status.set(f"{len(self.candidates)} candidate(s). Values are rule-calculated; no inventory or request was changed.")
+        except Exception as exc: messagebox.showerror('Decision Assistant',str(exc),parent=self)
+    def confirm(self):
+        selected=self.tree.selection()
+        if not self.result or not selected:
+            messagebox.showwarning('Decision Assistant','Select a calculated candidate first.',parent=self); return
+        try:
+            DecisionService(self.engine.con).confirm(self.result['session_id'],selected[0])
+            c=self.candidates[selected[0]]
+            self.status.set(f"Suggestion confirmed for {c['product_name']}. This did not unload stock or create a purchase request.")
+        except Exception as exc: messagebox.showerror('Decision Assistant',str(exc),parent=self)

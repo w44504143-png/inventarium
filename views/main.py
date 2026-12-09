@@ -41,6 +41,7 @@ from views import deliberations
 from views import prices
 from views import package_fundings
 from views import report_fundings
+from views import decision_assistant
 
 
 class Main(tk.Toplevel):
@@ -143,6 +144,8 @@ class Main(tk.Toplevel):
         m_requests.add_command(label=_("Requests"), underline=0, command=self.on_open_requests)
         m_requests.add_separator()
         m_requests.add_command(label=_("Deliveries"), underline=0, command=self.on_deliveries)
+        m_requests.add_separator()
+        m_requests.add_command(label="Inventory Decision Assistant", command=self.on_decision_assistant)
 
         # Admin menu
         m_admin = tk.Menu(menubar, tearoff=0)
@@ -263,6 +266,10 @@ class Main(tk.Toplevel):
         """Manage deliveries."""
         obj = delivery.UI(self)
         obj.on_open()
+
+    def on_decision_assistant(self):
+        """Open deterministic inventory and purchase-gap assistant."""
+        decision_assistant.UI(self)
 
     # -------------------------------------------------------------------------
     # Menu callbacks - Admin

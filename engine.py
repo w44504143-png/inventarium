@@ -36,6 +36,7 @@ from controller import Controller
 from launcher import Launcher
 from app_config import APP_ICON
 from i18n import set_language, _
+from schema_migrations import ensure_schema
 
 APP_TITLE = "Inventarium"
 
@@ -122,6 +123,8 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
 
     def __init__(self, database: str, autocommit: bool = True):
         super().__init__(database=database, autocommit=autocommit)
+        if self.con is not None:
+            ensure_schema(self.con, database)
 
         # Windows registry: name -> widget
         self.dict_instances = {}

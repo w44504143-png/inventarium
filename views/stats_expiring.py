@@ -199,7 +199,7 @@ class UI(ParentView):
             JOIN products p ON p.product_id = pk.product_id
             LEFT JOIN suppliers s ON s.supplier_id = pk.supplier_id
             LEFT JOIN labels lb ON lb.batch_id = b.batch_id
-            WHERE b.expiration >= ? AND b.expiration <= ?
+            WHERE b.expiration >= ? AND b.expiration <= ? AND b.expiration < date('now')
             GROUP BY b.batch_id
             HAVING in_stock > 0
             ORDER BY b.expiration ASC

@@ -213,20 +213,8 @@ class UI(ParentView):
 
         date_30_ago = (datetime.date.today() - datetime.timedelta(days=30)).isoformat()
 
-        # Labels loaded
-        sql = "SELECT COUNT(*) AS cnt FROM labels WHERE loaded >= ?"
-        row = self.engine.read(False, sql, (date_30_ago,))
-        loaded = row["cnt"] if row else 0
-
-        # Labels unloaded
-        sql = "SELECT COUNT(*) AS cnt FROM labels WHERE unloaded >= ? AND status = 0"
-        row = self.engine.read(False, sql, (date_30_ago,))
-        unloaded = row["cnt"] if row else 0
-
-        # Labels cancelled
-        sql = "SELECT COUNT(*) AS cnt FROM labels WHERE status = -1"
-        row = self.engine.read(False, sql)
-        cancelled = row["cnt"] if row else 0
+        metrics = self.engine.get_movement_metrics(date_30_ago)
+        loaded, unloaded, cancelled = metrics["loaded"], metrics["unloaded"], metrics["cancelled"]
 
         self._add_metric(self.frm_movements, _("Labels loaded:"), loaded)
         self._add_metric(self.frm_movements, _("Labels unloaded:"), unloaded)
@@ -237,26 +225,10 @@ class UI(ParentView):
         for w in self.frm_requests.winfo_children():
             w.destroy()
 
-        # Open requests
-        sql = "SELECT COUNT(*) AS cnt FROM requests WHERE status = 1"
-        row = self.engine.read(False, sql)
-        open_req = row["cnt"] if row else 0
-
-        # Pending items
-        sql = """
-            SELECT COUNT(*) AS cnt
-            FROM items i
-            JOIN requests r ON r.request_id = i.request_id AND r.status = 1
-            WHERE i.status = 1
-            AND i.quantity > COALESCE(
-                (SELECT SUM(d.quantity) FROM deliveries d WHERE d.item_id = i.item_id AND d.status = 1), 0
-            )
-        """
-        row = self.engine.read(False, sql)
-        pending_items = row["cnt"] if row else 0
-
-        self._add_metric(self.frm_requests, _("Open requests:"), open_req)
-        self._add_metric(self.frm_requests, _("Pending items:"), pending_items)
+        metrics = self.engine.get_dashboard_request_metrics()
+        self._add_metric(self.frm_requests, "Draft requests:", metrics["drafts"])
+        self._add_metric(self.frm_requests, "Sent requests pending:", metrics["sent_pending"])
+        self._add_metric(self.frm_requests, _("Pending items:"), metrics["pending_items"])
 
     def load_top_consumption(self):
         """Load top 5 consumed products in last 30 days."""

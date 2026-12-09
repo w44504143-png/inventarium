@@ -258,15 +258,34 @@ class Controller:
                 r.issued,
                 COUNT(i.item_id) AS total_items,
                 SUM(i.quantity) AS qty_ordered,
-                COALESCE(SUM(d.quantity), 0) AS qty_delivered
+                SUM(COALESCE((SELECT SUM(d.quantity) FROM deliveries d WHERE d.item_id=i.item_id AND d.status=1),0)) AS qty_delivered
             FROM requests r
             JOIN items i ON i.request_id = r.request_id
-            LEFT JOIN deliveries d ON d.item_id = i.item_id
-            WHERE r.status = 1
+            WHERE r.status IN (1,2) AND i.status=1
             GROUP BY r.request_id
             ORDER BY r.issued DESC
         """
         return self.read(True, sql) or []
+
+    def get_dashboard_request_metrics(self):
+        """Return draft requests, sent requests with pending items, and pending item count."""
+        sql = """SELECT
+          (SELECT COUNT(*) FROM requests WHERE status=1) drafts,
+          (SELECT COUNT(DISTINCT r.request_id) FROM requests r JOIN items i ON i.request_id=r.request_id
+             WHERE r.status=2 AND i.status=1 AND i.quantity>COALESCE((SELECT SUM(d.quantity) FROM deliveries d WHERE d.item_id=i.item_id AND d.status=1),0)) sent_pending,
+          (SELECT COUNT(*) FROM items i JOIN requests r ON r.request_id=i.request_id
+             WHERE r.status=2 AND i.status=1 AND i.quantity>COALESCE((SELECT SUM(d.quantity) FROM deliveries d WHERE d.item_id=i.item_id AND d.status=1),0)) pending_items"""
+        return self.read(False, sql) or {"drafts":0,"sent_pending":0,"pending_items":0}
+
+    def get_movement_metrics(self, date_from):
+        """Count post-migration inventory events using one shared time boundary."""
+        sql = """SELECT
+          SUM(CASE WHEN event_type IN ('load','delivery') THEN quantity ELSE 0 END) loaded,
+          SUM(CASE WHEN event_type='unload' THEN quantity ELSE 0 END) unloaded,
+          SUM(CASE WHEN event_type='cancel' THEN quantity ELSE 0 END) cancelled,
+          COUNT(*) event_count FROM inventory_events WHERE date(occurred_at)>=date(?)"""
+        row=self.read(False,sql,(date_from,)) or {}
+        return {k:int(row.get(k) or 0) for k in ('loaded','unloaded','cancelled','event_count')}
 
     def load_label(self, batch_id: int) -> Optional[int]:
         """
@@ -280,7 +299,10 @@ class Controller:
         """
         tick = self.get_tick()
         sql = "INSERT INTO labels (batch_id, tick, loaded, status) VALUES (?, ?, date('now'), 1)"
-        return self.write(sql, (batch_id, tick))
+        label_id = self.write(sql, (batch_id, tick))
+        if label_id:
+            self._record_inventory_event(label_id, "load", None, 1)
+        return label_id
 
     def unload_label(self, label_id: int) -> Optional[int]:
         """
@@ -292,8 +314,7 @@ class Controller:
         Returns:
             Rows affected or None on error
         """
-        sql = "UPDATE labels SET unloaded = date('now'), status = 0 WHERE label_id = ?"
-        return self.write(sql, (label_id,))
+        return self._change_label_status(label_id, 0, "unload")
 
     def cancel_label(self, label_id: int) -> Optional[int]:
         """
@@ -305,8 +326,7 @@ class Controller:
         Returns:
             Rows affected or None on error
         """
-        sql = "UPDATE labels SET status = -1 WHERE label_id = ?"
-        return self.write(sql, (label_id,))
+        return self._change_label_status(label_id, -1, "cancel")
 
     def restore_label(self, label_id: int) -> Optional[int]:
         """
@@ -318,8 +338,22 @@ class Controller:
         Returns:
             Rows affected or None on error
         """
-        sql = "UPDATE labels SET unloaded = NULL, status = 1 WHERE label_id = ?"
-        return self.write(sql, (label_id,))
+        return self._change_label_status(label_id, 1, "restore")
+
+    def _change_label_status(self, label_id, target, event_type):
+        row = self.read(False, "SELECT status FROM labels WHERE label_id = ?", (label_id,))
+        if not row or row["status"] == target:
+            return None
+        unloaded = "date('now')" if target == 0 else "NULL"
+        result = self.write(f"UPDATE labels SET unloaded = {unloaded}, status = ? WHERE label_id = ? AND status = ?", (target, label_id, row["status"]))
+        if result:
+            self._record_inventory_event(label_id, event_type, row["status"], target)
+        return result
+
+    def _record_inventory_event(self, label_id, event_type, previous_status, new_status, source="application"):
+        sql = """INSERT INTO inventory_events(label_id,batch_id,package_id,event_type,previous_status,new_status,source)
+                 SELECT lb.label_id,lb.batch_id,b.package_id,?,?,?,? FROM labels lb JOIN batches b ON b.batch_id=lb.batch_id WHERE lb.label_id=?"""
+        return self.write(sql, (event_type, previous_status, new_status, source, label_id))
 
     def get_label_info(self, code: int) -> Optional[Dict[str, Any]]:
         """
