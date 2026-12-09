@@ -27,7 +27,15 @@ Inventarium is designed for small laboratory teams who need a simple, fast, and 
 
 ### Course-project extension
 
-The `course-project-deliverable` branch adds a traceable decision-support vertical slice without replacing the original inventory workflow. On first startup it creates a timestamped database backup and applies idempotent schema migrations for inventory events and decision sessions. The assistant reads only relevant inventory and purchasing data, excludes expired or disabled batches, calculates shortages with ordinary program rules, and never unloads stock or creates an order automatically. Optional AI wording can be added later; an unavailable AI service does not block deterministic results.
+The `course-project-deliverable` branch adds a traceable AI-assisted decision-support vertical slice without replacing the original inventory workflow. On first startup it creates a timestamped database backup and applies idempotent schema migrations for inventory events and decision sessions. The assistant reads only relevant inventory and purchasing data, excludes expired or disabled batches, calculates shortages with ordinary program rules, and never unloads stock or creates an order automatically. When `OPENAI_API_KEY` is configured, the OpenAI Responses API produces clarifying questions and candidate explanations from the validated request and candidate summary. The model cannot access the database or change calculated values. An unavailable AI service does not block deterministic results.
+
+Optional AI setup on Windows PowerShell:
+
+```powershell
+$env:OPENAI_API_KEY="your-project-api-key"
+$env:OPENAI_MODEL="gpt-6-luna"  # optional
+python inventarium.py
+```
 
 Run the regression tests with:
 

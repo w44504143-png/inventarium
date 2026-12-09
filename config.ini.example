@@ -10,3 +10,9 @@ enabled = 1
 # Windows: use the printer name as shown in Control Panel (e.g., BARCODE)
 # Linux: use the CUPS printer name (e.g., Zebra_LP2844)
 name =
+
+[ai]
+# The API key is read only from the OPENAI_API_KEY environment variable.
+endpoint = https://api.openai.com/v1/responses
+model = gpt-6-luna
+timeout_seconds = 90

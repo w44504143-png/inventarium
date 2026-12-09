@@ -2,6 +2,7 @@
 from dataclasses import dataclass, asdict
 from datetime import date
 import json, uuid
+from ai_advice import AIAdviceClient, AIAdviceError
 
 RULE_VERSION = '1.0'
 
@@ -62,3 +63,19 @@ class DecisionService:
         cur=self.con.execute("UPDATE decision_sessions SET status='confirmed',confirmed_candidate_id=?,confirmed_at=CURRENT_TIMESTAMP WHERE session_id=? AND status='calculated'",(candidate_id,session_id))
         if cur.rowcount != 1: raise ValueError('Decision is no longer awaiting confirmation')
         self.con.execute("INSERT INTO decision_audits(session_id,action,details) VALUES(?,?,?)",(session_id,'confirmed',candidate_id)); return True
+
+    def add_ai_advice(self, result, client=None):
+        """Attach optional model wording while preserving deterministic values."""
+        client=client or AIAdviceClient()
+        try:
+            advice=client.explain(result); result['ai_status']='completed'; result['ai_explanation']=advice
+            detail=f"AI explanation completed with {client.model}"
+        except AIAdviceError as exc:
+            result['ai_status']='unavailable'; result['ai_explanation']=None; result['ai_error']=str(exc); detail=str(exc)
+        self.save_ai_outcome(result, detail)
+        return result
+
+    def save_ai_outcome(self, result, detail):
+        """Persist an AI outcome on the database-owning thread."""
+        self.con.execute("UPDATE decision_sessions SET result_json=? WHERE session_id=?",(json.dumps(result),result['session_id']))
+        self.con.execute("INSERT INTO decision_audits(session_id,action,details) VALUES(?,?,?)",(result['session_id'],'ai_'+result['ai_status'],detail))

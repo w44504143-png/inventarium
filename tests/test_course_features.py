@@ -2,10 +2,12 @@ import datetime
 import sqlite3
 import tempfile
 import unittest
+import json
 from pathlib import Path
 
 from decision_service import DecisionRequest, DecisionService
 from schema_migrations import ensure_schema
+from ai_advice import AIAdviceClient, AIAdviceError
 from controller import Controller
 from dbms import DBMS
 
@@ -13,6 +15,12 @@ ROOT=Path(__file__).resolve().parents[1]
 
 class InventoryController(DBMS, Controller):
     def get_tick(self): return 123456789
+
+class FakeResponse:
+    def __init__(self,payload): self.payload=payload
+    def __enter__(self): return self
+    def __exit__(self,*args): pass
+    def read(self): return json.dumps(self.payload).encode()
 
 class CourseFeaturesTest(unittest.TestCase):
     def setUp(self):
@@ -43,6 +51,29 @@ class CourseFeaturesTest(unittest.TestCase):
         with self.assertRaises(ValueError): service.confirm(result['session_id'],candidate)
     def test_invalid_request_rejected(self):
         with self.assertRaises(ValueError): DecisionRequest('',0,datetime.date.today().isoformat()).validate()
+
+    def test_real_ai_adapter_parses_responses_api_and_filters_unknown_ids(self):
+        package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]
+        result=DecisionService(self.con).calculate(DecisionRequest('material',1,datetime.date.today().isoformat(),package))
+        valid=result['candidates'][0]['candidate_id']; captured={}
+        def opener(req,timeout):
+            captured['body']=json.loads(req.data); captured['timeout']=timeout
+            answer={'summary':'Use the verified candidate after review.','clarifying_questions':['Confirm unit?'],
+              'candidate_explanations':[{'candidate_id':valid,'explanation':'Matches the requested package.'},{'candidate_id':'invented','explanation':'bad'}],
+              'limitations':['Human confirmation required.']}
+            return FakeResponse({'output':[{'type':'message','content':[{'type':'output_text','text':json.dumps(answer)}]}]})
+        advice=AIAdviceClient(api_key='test-key',model='test-model',opener=opener).explain(result)
+        self.assertEqual(advice['summary'],'Use the verified candidate after review.')
+        self.assertEqual(len(advice['candidate_explanations']),1); self.assertNotIn('test-key',json.dumps(captured['body']))
+
+    def test_ai_failure_keeps_deterministic_result(self):
+        package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]
+        service=DecisionService(self.con); result=service.calculate(DecisionRequest('material',1,datetime.date.today().isoformat(),package))
+        class FailingClient:
+            model='test-model'
+            def explain(self,result): raise AIAdviceError('offline')
+        updated=service.add_ai_advice(result,FailingClient())
+        self.assertEqual(updated['ai_status'],'unavailable'); self.assertTrue(updated['candidates'])
 
     def test_request_metrics_do_not_count_drafts_as_pending_orders(self):
         self.con.close(); ctl=InventoryController(str(self.db)); metrics=ctl.get_dashboard_request_metrics()
