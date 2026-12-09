@@ -27,7 +27,7 @@ Inventarium is designed for small laboratory teams who need a simple, fast, and 
 
 ### Course-project extension
 
-The `codex/course-deliverable` branch adds a traceable decision-support vertical slice without replacing the original inventory workflow. On first startup it creates a timestamped database backup and applies idempotent schema migrations for inventory events and decision sessions. The assistant reads only relevant inventory and purchasing data, excludes expired or disabled batches, calculates shortages with ordinary program rules, and never unloads stock or creates an order automatically. Optional AI wording can be added later; an unavailable AI service does not block deterministic results.
+The `course-project-deliverable` branch adds a traceable decision-support vertical slice without replacing the original inventory workflow. On first startup it creates a timestamped database backup and applies idempotent schema migrations for inventory events and decision sessions. The assistant reads only relevant inventory and purchasing data, excludes expired or disabled batches, calculates shortages with ordinary program rules, and never unloads stock or creates an order automatically. Optional AI wording can be added later; an unavailable AI service does not block deterministic results.
 
 Run the regression tests with:
 
