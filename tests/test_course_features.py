@@ -3,6 +3,7 @@ import sqlite3
 import tempfile
 import unittest
 import json
+import time
 from pathlib import Path
 
 from decision_service import DecisionRequest, DecisionService
@@ -56,6 +57,30 @@ class CourseFeaturesTest(unittest.TestCase):
         self.con.execute("INSERT INTO labels(batch_id,tick,status) VALUES(?,?,1)",(expired,990002))
         r=DecisionService(self.con).calculate(DecisionRequest('material',3,datetime.date.today().isoformat(),package))
         c=r['candidates'][0]; self.assertGreaterEqual(c['available'],1); self.assertNotIn('expired',c['batches']); self.assertEqual(c['shortage'],max(0,3-c['available']-c['in_transit']))
+
+    def test_fefo_batches_have_stable_expiration_order(self):
+        package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]
+        for lot,expiry,tick in [('later','2099-12-31',771),('earlier-b','2098-01-01',772),('earlier-a','2098-01-01',773)]:
+            self.con.execute('INSERT INTO batches(package_id,description,expiration,status) VALUES(?,?,?,1)',(package,lot,expiry))
+            batch=self.con.execute('SELECT last_insert_rowid()').fetchone()[0]
+            self.con.execute('INSERT INTO labels(batch_id,tick,status) VALUES(?,?,1)',(batch,tick))
+        result=DecisionService(self.con).calculate(DecisionRequest('material',1,datetime.date.today().isoformat(),package))
+        added=[x['lot'] for x in result['candidates'][0]['eligible_batches'] if x['lot'] in {'later','earlier-a','earlier-b'}]
+        self.assertEqual(added,['earlier-a','earlier-b','later'])
+
+    def test_disabled_batch_never_enters_available_candidates(self):
+        package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]
+        self.con.execute("INSERT INTO batches(package_id,description,expiration,status) VALUES(?,?,?,0)",(package,'disabled-lot','2099-12-31'))
+        batch=self.con.execute('SELECT last_insert_rowid()').fetchone()[0]
+        self.con.execute('INSERT INTO labels(batch_id,tick,status) VALUES(?,?,1)',(batch,774))
+        result=DecisionService(self.con).calculate(DecisionRequest('material',1,datetime.date.today().isoformat(),package))
+        self.assertNotIn('disabled-lot',result['candidates'][0]['batches'])
+
+    def test_twenty_rule_calculations_finish_within_target(self):
+        package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]
+        started=time.perf_counter()
+        for _ in range(20): DecisionService(self.con).calculate(DecisionRequest('material',1,datetime.date.today().isoformat(),package))
+        self.assertLess(time.perf_counter()-started,5.0)
     def test_confirmation_is_idempotent(self):
         package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]
         result=DecisionService(self.con).calculate(DecisionRequest('material',1,datetime.date.today().isoformat(),package))
