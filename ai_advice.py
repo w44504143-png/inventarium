@@ -41,6 +41,27 @@ class AIAdviceClient:
             return self._validate(json.loads(self._output_text(raw)),allowed)
         except AIAdviceError: raise
         except Exception as exc: raise AIAdviceError(f'AI advice unavailable: {exc}') from exc
+    def match_candidates(self, request, catalog):
+        """Map natural-language wording to real catalog IDs; never invent an entity."""
+        if not self.configured: raise AIAdviceError('OPENAI_API_KEY is not configured')
+        allowed={int(x['package_id']) for x in catalog}
+        safe_catalog=[{k:x.get(k) for k in ('package_id','product_name','commercial_name','packaging','supplier_code','supplier')} for x in catalog]
+        instructions=("Match the inventory request to catalog entries. Distinguish concentration, specification and packaging; do not silently merge ambiguity. "
+          "Return JSON only: package_ids (array of integer IDs, maximum 5), reasons (object keyed by ID), clarifying_questions (array, maximum 3). "
+          "Use only IDs present in the catalog. Return an empty array when there is no defensible match.")
+        body={'model':self.model,'instructions':instructions,'input':json.dumps({'request':request,'catalog':safe_catalog},ensure_ascii=False)}
+        req=Request(self.endpoint,data=json.dumps(body).encode(),headers={'Authorization':f'Bearer {self.api_key}','Content-Type':'application/json'},method='POST')
+        try:
+            with self.opener(req,timeout=self.timeout) as response: raw=json.loads(response.read().decode())
+            data=json.loads(self._output_text(raw)); ids=[]
+            for value in data.get('package_ids',[])[:5]:
+                try: value=int(value)
+                except (TypeError,ValueError): continue
+                if value in allowed and value not in ids: ids.append(value)
+            return {'package_ids':ids,'reasons':{str(i):str(data.get('reasons',{}).get(str(i),'')) for i in ids},
+              'clarifying_questions':[str(x) for x in data.get('clarifying_questions',[])[:3]]}
+        except AIAdviceError: raise
+        except Exception as exc: raise AIAdviceError(f'AI semantic matching unavailable: {exc}') from exc
     @staticmethod
     def _output_text(response):
         if isinstance(response.get('output_text'),str): return response['output_text']

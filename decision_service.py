@@ -24,9 +24,17 @@ class DecisionRequest:
 class DecisionService:
     """Compute traceable candidates without allowing model-driven writes."""
     def __init__(self, connection): self.con = connection
-    def calculate(self, request):
+    def candidate_catalog(self):
+        rows=self.con.execute("""SELECT pk.package_id,p.description product_name,pk.commercial_name,pk.packaging,
+          pk.reference supplier_code,s.description supplier FROM packages pk JOIN products p ON p.product_id=pk.product_id
+          LEFT JOIN suppliers s ON s.supplier_id=pk.supplier_id WHERE p.status=1 AND pk.status=1 ORDER BY p.description,pk.packaging""").fetchall()
+        return [dict(x) for x in rows]
+
+    def calculate(self, request, package_ids=None):
         request.validate(); session_id=uuid.uuid4().hex; args=[]; where='p.status=1 AND pk.status=1'
-        if request.package_id is not None:
+        if package_ids:
+            clean=sorted({int(x) for x in package_ids}); where+=f" AND pk.package_id IN ({','.join('?' for _ in clean)})"; args.extend(clean)
+        elif request.package_id is not None:
             where+=' AND pk.package_id=?'; args.append(request.package_id)
         else:
             where+=" AND (lower(p.description) LIKE ? OR lower(COALESCE(pk.commercial_name,'')) LIKE ? OR lower(pk.packaging) LIKE ?)"

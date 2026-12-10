@@ -117,6 +117,16 @@ class CourseFeaturesTest(unittest.TestCase):
         self.assertEqual(advice['summary'],'Use the verified candidate after review.')
         self.assertEqual(len(advice['candidate_explanations']),1); self.assertNotIn('test-key',json.dumps(captured['body']))
 
+    def test_ai_semantic_match_can_only_return_real_catalog_ids(self):
+        catalog=DecisionService(self.con).candidate_catalog(); valid=catalog[0]['package_id']
+        def opener(req,timeout):
+            return FakeResponse({'output_text':json.dumps({'package_ids':[valid,999999,valid],
+              'reasons':{str(valid):'Alias and specification match.'},'clarifying_questions':['Confirm concentration?']})})
+        matched=AIAdviceClient(api_key='test-key',opener=opener).match_candidates(
+          {'query':'common alias','specification':'HPLC','quantity':1,'unit':'labels'},catalog)
+        self.assertEqual(matched['package_ids'],[valid])
+        self.assertEqual(len(matched['clarifying_questions']),1)
+
     def test_ai_failure_keeps_deterministic_result(self):
         package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]
         service=DecisionService(self.con); result=service.calculate(DecisionRequest('material',1,datetime.date.today().isoformat(),package))

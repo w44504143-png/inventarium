@@ -93,6 +93,7 @@ ZH_TRANSLATIONS = {
     "Create purchase draft": "建立采购草稿", "Open stock": "打开库存", "Abandon suggestion": "放弃建议",
     "Suggestion abandoned. No business record was changed.": "已放弃建议，未修改任何业务记录。",
     "Purchase draft created:": "已建立采购草稿：", "Review and send it in Requests.": "请在采购申请页面核对后发送。",
+    "AI is matching the request to the verified catalog...": "AI 正在将需求与已核验物资目录进行语义匹配……",
     "Enter a material and calculate. AI explanation is optional; rules remain available offline.": "请输入物资并计算。AI 解释为可选功能，离线时规则计算仍可使用。",
     "Select a calculated candidate first.": "请先选择一个已计算的候选项。",
     "AI unavailable. Deterministic candidates and shortage remain valid.": "AI 当前不可用，规则候选和缺口计算仍然有效。",

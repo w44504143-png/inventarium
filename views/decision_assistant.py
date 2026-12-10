@@ -50,7 +50,23 @@ class UI(ParentView):
         try:
             req=DecisionRequest(self.query.get(),float(self.quantity.get()),self.planned.get(),None,
               self.specification.get(),self.unit.get(),self.notes.get())
-            self.result=DecisionService(self.engine.con).calculate(req)
+            req.validate(); client=AIAdviceClient()
+            if self.use_ai.get() and client.configured:
+                catalog=DecisionService(self.engine.con).candidate_catalog()
+                self.status.set(_('AI is matching the request to the verified catalog...'))
+                threading.Thread(target=self._load_match,args=(req,catalog,client),daemon=True).start(); return
+            self._calculate_rules(req,None,None)
+        except Exception as exc: messagebox.showerror('Decision Assistant',str(exc),parent=self)
+    def _load_match(self,req,catalog,client):
+        try: outcome=(client.match_candidates(req.__dict__,catalog),None)
+        except AIAdviceError as exc: outcome=(None,str(exc))
+        self.after(0,lambda:self._calculate_rules(req,outcome[0],outcome[1]))
+    def _calculate_rules(self,req,match,error):
+        try:
+            package_ids=match['package_ids'] if match and match['package_ids'] else None
+            self.result=DecisionService(self.engine.con).calculate(req,package_ids)
+            if match: self.result['semantic_match']=match
+            if error: self.result['semantic_match_error']=error
             for item in self.tree.get_children(): self.tree.delete(item)
             self.candidates={}
             for c in self.result['candidates']:
