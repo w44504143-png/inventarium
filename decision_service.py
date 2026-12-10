@@ -99,6 +99,35 @@ class DecisionService:
         if cur.rowcount != 1: raise ValueError('Decision is no longer awaiting confirmation')
         self.con.execute("INSERT INTO decision_audits(session_id,action,details) VALUES(?,?,?)",(session_id,'confirmed',candidate_id)); return True
 
+    def abandon(self, session_id):
+        cur=self.con.execute("UPDATE decision_sessions SET status='abandoned' WHERE session_id=? AND status='calculated'",(session_id,))
+        if cur.rowcount != 1: raise ValueError('Only an unconfirmed decision can be abandoned')
+        self.con.execute("INSERT INTO decision_audits(session_id,action,details) VALUES(?,?,?)",(session_id,'abandoned','User abandoned the suggestion'))
+        return True
+
+    def create_purchase_draft(self, session_id):
+        """Create one local draft after explicit confirmation; never send it."""
+        prior=self.con.execute("SELECT entity_id FROM decision_business_actions WHERE session_id=? AND action='purchase_draft'",(session_id,)).fetchone()
+        if prior: return prior['entity_id'] if isinstance(prior,dict) else prior[0]
+        row=self.con.execute("SELECT status,confirmed_candidate_id,result_json FROM decision_sessions WHERE session_id=?",(session_id,)).fetchone()
+        if not row or row['status']!='confirmed': raise ValueError('Confirm a candidate before creating a purchase draft')
+        result=json.loads(row['result_json']); candidate=next((x for x in result['candidates'] if x['candidate_id']==row['confirmed_candidate_id']),None)
+        if not candidate or candidate['shortage'] is None or candidate['shortage']<=0: raise ValueError('The confirmed candidate has no determinate purchase shortage')
+        quantity=int(candidate['shortage']) if float(candidate['shortage']).is_integer() else int(candidate['shortage'])+1
+        try:
+            self.con.execute('SAVEPOINT decision_purchase_draft')
+            reference=f"AI-{session_id[:8].upper()}"
+            cur=self.con.execute("INSERT INTO requests(reference,issued,status) VALUES(?,date('now'),1)",(reference,)); request_id=cur.lastrowid
+            self.con.execute("INSERT INTO items(request_id,package_id,quantity,note,status) VALUES(?,?,?,?,1)",(request_id,candidate['package_id'],quantity,f"Decision session {session_id}"))
+            self.con.execute("INSERT INTO decision_business_actions(session_id,action,entity_id) VALUES(?,'purchase_draft',?)",(session_id,request_id))
+            self.con.execute("UPDATE decision_sessions SET status='business_action_completed' WHERE session_id=?",(session_id,))
+            self.con.execute("INSERT INTO decision_audits(session_id,action,details) VALUES(?,?,?)",(session_id,'purchase_draft_created',str(request_id)))
+            self.con.execute('RELEASE SAVEPOINT decision_purchase_draft'); return request_id
+        except Exception:
+            self.con.execute('ROLLBACK TO SAVEPOINT decision_purchase_draft')
+            self.con.execute('RELEASE SAVEPOINT decision_purchase_draft')
+            raise
+
     def add_ai_advice(self, result, client=None):
         """Attach optional model wording while preserving deterministic values."""
         client=client or AIAdviceClient()

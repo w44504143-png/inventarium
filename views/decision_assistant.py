@@ -42,7 +42,10 @@ class UI(ParentView):
         self.ai_text=tk.Text(ai,height=5,wrap=tk.WORD,state=tk.DISABLED); self.ai_text.pack(fill=tk.X)
         bottom=ttk.Frame(self); bottom.pack(fill=tk.X,padx=10,pady=10)
         ttk.Label(bottom,textvariable=self.status,wraplength=700).pack(side=tk.LEFT,fill=tk.X,expand=True)
-        ttk.Button(bottom,text=_('Confirm selected suggestion'),command=self.confirm).pack(side=tk.RIGHT)
+        self.draft_button=ttk.Button(bottom,text=_('Create purchase draft'),command=self.create_draft,state=tk.DISABLED); self.draft_button.pack(side=tk.RIGHT,padx=4)
+        self.stock_button=ttk.Button(bottom,text=_('Open stock'),command=self.open_stock,state=tk.DISABLED); self.stock_button.pack(side=tk.RIGHT,padx=4)
+        ttk.Button(bottom,text=_('Abandon suggestion'),command=self.abandon).pack(side=tk.RIGHT,padx=4)
+        ttk.Button(bottom,text=_('Confirm selected suggestion'),command=self.confirm).pack(side=tk.RIGHT,padx=4)
     def calculate(self):
         try:
             req=DecisionRequest(self.query.get(),float(self.quantity.get()),self.planned.get(),None,
@@ -94,4 +97,23 @@ class UI(ParentView):
             DecisionService(self.engine.con).confirm(self.result['session_id'],selected[0])
             c=self.candidates[selected[0]]
             self.status.set(f"Suggestion confirmed for {c['product_name']}. This did not unload stock or create a purchase request.")
+            self.stock_button.config(state=tk.NORMAL); self.draft_button.config(state=tk.NORMAL if c.get('shortage') else tk.DISABLED)
         except Exception as exc: messagebox.showerror('Decision Assistant',str(exc),parent=self)
+
+    def abandon(self):
+        if not self.result: return
+        try:
+            DecisionService(self.engine.con).abandon(self.result['session_id'])
+            self.status.set(_('Suggestion abandoned. No business record was changed.'))
+        except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),str(exc),parent=self)
+
+    def open_stock(self):
+        self.main_window.on_warehouse()
+
+    def create_draft(self):
+        if not self.result: return
+        try:
+            request_id=DecisionService(self.engine.con).create_purchase_draft(self.result['session_id'])
+            self.status.set(_('Purchase draft created:')+f' {request_id}. '+_('Review and send it in Requests.'))
+            self.draft_button.config(state=tk.DISABLED); self.main_window.on_open_requests()
+        except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),str(exc),parent=self)

@@ -31,9 +31,9 @@ class CourseFeaturesTest(unittest.TestCase):
         ensure_schema(self.con)
     def tearDown(self): self.con.close(); self.tmp.cleanup()
     def test_migration_is_idempotent(self):
-        self.assertEqual(ensure_schema(self.con),3); self.assertEqual(ensure_schema(self.con),3)
+        self.assertEqual(ensure_schema(self.con),4); self.assertEqual(ensure_schema(self.con),4)
         names={r[0] for r in self.con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        self.assertTrue({'inventory_events','decision_sessions','decision_candidates','decision_audits','delivery_commits'} <= names)
+        self.assertTrue({'inventory_events','decision_sessions','decision_candidates','decision_audits','delivery_commits','decision_business_actions'} <= names)
 
     def test_delivery_is_atomic_and_idempotent(self):
         before={t:self.con.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0] for t in ('batches','deliveries','labels','inventory_events')}
@@ -62,6 +62,23 @@ class CourseFeaturesTest(unittest.TestCase):
         candidate=result['candidates'][0]['candidate_id']; service=DecisionService(self.con)
         self.assertTrue(service.confirm(result['session_id'],candidate))
         with self.assertRaises(ValueError): service.confirm(result['session_id'],candidate)
+
+    def test_confirmed_shortage_creates_only_one_purchase_draft(self):
+        package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]
+        service=DecisionService(self.con); result=service.calculate(DecisionRequest('material',999,datetime.date.today().isoformat(),package))
+        service.confirm(result['session_id'],result['candidates'][0]['candidate_id'])
+        first=service.create_purchase_draft(result['session_id']); second=service.create_purchase_draft(result['session_id'])
+        self.assertEqual(first,second)
+        request=self.con.execute('SELECT status FROM requests WHERE request_id=?',(first,)).fetchone()
+        self.assertEqual(request['status'],1)
+        self.assertEqual(self.con.execute('SELECT COUNT(*) FROM items WHERE request_id=?',(first,)).fetchone()[0],1)
+
+    def test_abandon_does_not_write_business_records(self):
+        package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]
+        before=self.con.execute('SELECT COUNT(*) FROM requests').fetchone()[0]
+        service=DecisionService(self.con); result=service.calculate(DecisionRequest('material',1,datetime.date.today().isoformat(),package))
+        self.assertTrue(service.abandon(result['session_id']))
+        self.assertEqual(self.con.execute('SELECT COUNT(*) FROM requests').fetchone()[0],before)
     def test_invalid_request_rejected(self):
         with self.assertRaises(ValueError): DecisionRequest('',0,datetime.date.today().isoformat()).validate()
 

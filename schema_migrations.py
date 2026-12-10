@@ -4,7 +4,7 @@ import shutil
 import sqlite3
 from datetime import datetime
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 DDL = """
 CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS inventory_events (
@@ -37,6 +37,9 @@ CREATE TABLE IF NOT EXISTS delivery_commits (
  correlation_id TEXT PRIMARY KEY, delivery_id INTEGER NOT NULL, item_id INTEGER NOT NULL,
  result_json TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
  FOREIGN KEY(delivery_id) REFERENCES deliveries(delivery_id), FOREIGN KEY(item_id) REFERENCES items(item_id));
+CREATE TABLE IF NOT EXISTS decision_business_actions (
+ session_id TEXT NOT NULL, action TEXT NOT NULL, entity_id INTEGER, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(session_id,action), FOREIGN KEY(session_id) REFERENCES decision_sessions(session_id) ON DELETE CASCADE);
 """
 
 def ensure_schema(connection: sqlite3.Connection, database_path: str | None = None) -> int:
