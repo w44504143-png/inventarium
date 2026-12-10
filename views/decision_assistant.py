@@ -15,7 +15,8 @@ class UI(ParentView):
         if self._reusing:
             return
         self.title(_('Inventory Decision Assistant'))
-        self.query=tk.StringVar(); self.quantity=tk.DoubleVar(value=1); self.planned=tk.StringVar(value=datetime.date.today().isoformat())
+        self.query=tk.StringVar(); self.specification=tk.StringVar(); self.quantity=tk.DoubleVar(value=1)
+        self.unit=tk.StringVar(value='labels'); self.notes=tk.StringVar(); self.planned=tk.StringVar(value=datetime.date.today().isoformat())
         self.status=tk.StringVar(value=_('Enter a material and calculate. AI explanation is optional; rules remain available offline.'))
         self.result=None; self.candidates={}
         self.use_ai=tk.BooleanVar(value=True)
@@ -24,10 +25,13 @@ class UI(ParentView):
     def _build(self):
         form=ttk.LabelFrame(self,text=_('Decision request'),padding=10); form.pack(fill=tk.X,padx=10,pady=10)
         ttk.Label(form,text=_('Material name')).grid(row=0,column=0,sticky='w'); ttk.Entry(form,textvariable=self.query,width=36).grid(row=0,column=1,padx=6)
-        ttk.Label(form,text=_('Required quantity')).grid(row=0,column=2,sticky='w'); ttk.Entry(form,textvariable=self.quantity,width=10).grid(row=0,column=3,padx=6)
-        ttk.Label(form,text=_('Planned date (YYYY-MM-DD)')).grid(row=0,column=4,sticky='w'); ttk.Entry(form,textvariable=self.planned,width=14).grid(row=0,column=5,padx=6)
-        ttk.Checkbutton(form,text=_('Use AI explanation when configured'),variable=self.use_ai).grid(row=1,column=1,columnspan=3,sticky='w',pady=(6,0))
-        ttk.Button(form,text=_('Calculate'),command=self.calculate).grid(row=0,column=6,padx=8)
+        ttk.Label(form,text=_('Specification / concentration')).grid(row=0,column=2,sticky='w'); ttk.Entry(form,textvariable=self.specification,width=18).grid(row=0,column=3,padx=6)
+        ttk.Label(form,text=_('Required quantity')).grid(row=0,column=4,sticky='w'); ttk.Entry(form,textvariable=self.quantity,width=8).grid(row=0,column=5,padx=4)
+        ttk.Combobox(form,textvariable=self.unit,values=('labels','件','个','mL','L','g','kg'),width=7).grid(row=0,column=6,padx=4)
+        ttk.Label(form,text=_('Planned date (YYYY-MM-DD)')).grid(row=1,column=0,sticky='w',pady=(6,0)); ttk.Entry(form,textvariable=self.planned,width=14).grid(row=1,column=1,padx=6,pady=(6,0))
+        ttk.Label(form,text=_('Purpose / notes')).grid(row=1,column=2,sticky='w',pady=(6,0)); ttk.Entry(form,textvariable=self.notes,width=28).grid(row=1,column=3,columnspan=2,padx=6,pady=(6,0),sticky='ew')
+        ttk.Checkbutton(form,text=_('Use AI explanation when configured'),variable=self.use_ai).grid(row=2,column=1,columnspan=3,sticky='w',pady=(6,0))
+        ttk.Button(form,text=_('Calculate'),command=self.calculate).grid(row=0,column=7,padx=8)
         cols=('product','package','available','transit','shortage','location','batches')
         self.tree=ttk.Treeview(self,columns=cols,show='headings',height=14)
         labels=tuple(_(x) for x in ('Product','Package','Available labels','In transit','Shortage','Location','Eligible batches'))
@@ -41,14 +45,17 @@ class UI(ParentView):
         ttk.Button(bottom,text=_('Confirm selected suggestion'),command=self.confirm).pack(side=tk.RIGHT)
     def calculate(self):
         try:
-            req=DecisionRequest(self.query.get(),float(self.quantity.get()),self.planned.get())
+            req=DecisionRequest(self.query.get(),float(self.quantity.get()),self.planned.get(),None,
+              self.specification.get(),self.unit.get(),self.notes.get())
             self.result=DecisionService(self.engine.con).calculate(req)
             for item in self.tree.get_children(): self.tree.delete(item)
             self.candidates={}
             for c in self.result['candidates']:
                 self.candidates[c['candidate_id']]=c
                 self.tree.insert('',tk.END,iid=c['candidate_id'],values=(c['product_name'],c['packaging'],c['available'],c['in_transit'],c['shortage'],c['location'],c['batches'] or _('Unknown')))
-            self.status.set(f"{len(self.candidates)} candidate(s). Values are rule-calculated; no inventory or request was changed.")
+            insufficient=sum(bool(c.get('insufficient_data')) for c in self.result['candidates'])
+            self.status.set(f"{len(self.candidates)} candidate(s), {insufficient} with insufficient data. "
+              f"Rule {self.result['rule_version']}; data {self.result['data_timestamp']}. No business record was changed.")
             if self.use_ai.get():
                 self.status.set(self.status.get()+' Requesting optional AI explanation...')
                 snapshot=self.result

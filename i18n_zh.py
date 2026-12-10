@@ -86,6 +86,7 @@ ZH_TRANSLATIONS = {
     "Printing disabled on this workstation.": "本机已禁用打印功能。",
     "Inventory Decision Assistant": "AI 智能物资辅助决策助手",
     "Decision request": "决策需求", "Material name": "物资名称", "Required quantity": "需求数量",
+    "Specification / concentration": "规格/浓度", "Purpose / notes": "用途/备注",
     "Planned date (YYYY-MM-DD)": "计划日期（YYYY-MM-DD）", "Use AI explanation when configured": "配置后使用 AI 解释",
     "Calculate": "计算", "Available labels": "可用库存", "In transit": "在途数量", "Shortage": "采购缺口",
     "Eligible batches": "可用批次", "AI explanation": "AI 解释", "Confirm selected suggestion": "确认所选建议",

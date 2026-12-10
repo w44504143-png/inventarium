@@ -52,6 +52,27 @@ class CourseFeaturesTest(unittest.TestCase):
     def test_invalid_request_rejected(self):
         with self.assertRaises(ValueError): DecisionRequest('',0,datetime.date.today().isoformat()).validate()
 
+    def test_unknown_expiration_and_unknown_unit_are_not_silently_usable(self):
+        package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]
+        self.con.execute("INSERT INTO batches(package_id,description,expiration,status) VALUES(?,?,NULL,1)",(package,'unknown-expiry'))
+        batch=self.con.execute('SELECT last_insert_rowid()').fetchone()[0]
+        self.con.execute("INSERT INTO labels(batch_id,tick,status) VALUES(?,?,1)",(batch,880001))
+        result=DecisionService(self.con).calculate(DecisionRequest('material',2,datetime.date.today().isoformat(),package,unit='mL'))
+        candidate=result['candidates'][0]
+        self.assertEqual(candidate['available'],0)
+        self.assertIsNone(candidate['shortage'])
+        self.assertEqual(candidate['status'],'data_insufficient')
+
+    def test_confirmation_rejects_stale_inventory(self):
+        package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]
+        self.con.execute("INSERT INTO batches(package_id,description,expiration,status) VALUES(?,?,?,1)",(package,'stale','2099-12-31'))
+        batch=self.con.execute('SELECT last_insert_rowid()').fetchone()[0]
+        self.con.execute("INSERT INTO labels(batch_id,tick,status) VALUES(?,?,1)",(batch,880002))
+        service=DecisionService(self.con); result=service.calculate(DecisionRequest('material',1,datetime.date.today().isoformat(),package))
+        self.con.execute('UPDATE labels SET status=0 WHERE tick=?',(880002,))
+        with self.assertRaisesRegex(ValueError,'changed'):
+            service.confirm(result['session_id'],result['candidates'][0]['candidate_id'])
+
     def test_real_ai_adapter_parses_responses_api_and_filters_unknown_ids(self):
         package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]
         result=DecisionService(self.con).calculate(DecisionRequest('material',1,datetime.date.today().isoformat(),package))
