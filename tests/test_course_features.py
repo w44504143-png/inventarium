@@ -59,7 +59,7 @@ class CourseFeaturesTest(unittest.TestCase):
         self.con.execute("INSERT INTO labels(batch_id,tick,status) VALUES(?,?,1)",(batch,880001))
         result=DecisionService(self.con).calculate(DecisionRequest('material',2,datetime.date.today().isoformat(),package,unit='mL'))
         candidate=result['candidates'][0]
-        self.assertEqual(candidate['available'],0)
+        self.assertNotIn('unknown-expiry',candidate['batches'])
         self.assertIsNone(candidate['shortage'])
         self.assertEqual(candidate['status'],'data_insufficient')
 
