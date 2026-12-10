@@ -2,7 +2,7 @@
 """
 Internationalization Module for Inventarium.
 
-Provides translation support for Italian, English, Spanish, German and French.
+Provides translation support for Italian, English, Spanish, German, French and Simplified Chinese.
 
 Author: 1966bc (Giuseppe Costanzi)
 License: GNU GPL v3
@@ -15,7 +15,8 @@ LANGUAGES = {
     "en": "English",
     "es": "Español",
     "de": "Deutsch",
-    "fr": "Français"
+    "fr": "Français",
+    "zh_CN": "简体中文"
 }
 
 # Default language
@@ -921,6 +922,9 @@ class I18N:
         Returns:
             Translated string, or key itself if not found
         """
+        if self.language == "zh_CN":
+            from i18n_zh import ZH_TRANSLATIONS
+            return ZH_TRANSLATIONS.get(key, key)
         if key in TRANSLATIONS:
             return TRANSLATIONS[key].get(self.language, key)
         return key

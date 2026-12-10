@@ -93,4 +93,12 @@ class CourseFeaturesTest(unittest.TestCase):
         self.assertEqual([e['event_type'] for e in events],['load','unload','restore'])
         ctl.close(); self.con=sqlite3.connect(self.db); self.con.row_factory=sqlite3.Row
 
+    def test_simplified_chinese_language_is_available(self):
+        from i18n import I18N, LANGUAGES
+        self.assertEqual(LANGUAGES['zh_CN'], '简体中文')
+        translator = I18N('zh_CN')
+        self.assertEqual(translator('Warehouse'), '库存管理')
+        self.assertEqual(translator('Inventory Decision Assistant'), 'AI 智能物资辅助决策助手')
+        self.assertEqual(translator('Confirm selected suggestion'), '确认所选建议')
+
 if __name__=='__main__': unittest.main()

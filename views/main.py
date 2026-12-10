@@ -110,7 +110,7 @@ class Main(tk.Toplevel):
             text="Choose a function from the menu or toolbar. Business pages open here as tabs.",
             wraplength=680,
         ).pack(anchor=tk.W)
-        self.workspace.add(welcome, text="Home")
+        self.workspace.add(welcome, text=_("Home"))
 
     def open_workspace_page(self, page, title):
         """Add or focus a primary business page without another OS window."""
@@ -155,12 +155,13 @@ class Main(tk.Toplevel):
         m_lang = tk.Menu(m_file, tearoff=0)
         m_file.add_cascade(label=_("Language"), underline=0, menu=m_lang)
         current_lang = self.engine.get_setting("language", "it")
+        self.language_var = tk.StringVar(value=current_lang)
         for code, name in LANGUAGES.items():
             m_lang.add_radiobutton(
                 label=name,
                 command=lambda c=code: self.on_change_language(c),
                 value=code,
-                variable=tk.StringVar(value=current_lang)
+                variable=self.language_var
             )
 
         m_file.add_separator()
@@ -183,7 +184,7 @@ class Main(tk.Toplevel):
         m_requests.add_separator()
         m_requests.add_command(label=_("Deliveries"), underline=0, command=self.on_deliveries)
         m_requests.add_separator()
-        m_requests.add_command(label="Inventory Decision Assistant", command=self.on_decision_assistant)
+        m_requests.add_command(label=_("Inventory Decision Assistant"), command=self.on_decision_assistant)
 
         # Admin menu
         m_admin = tk.Menu(menubar, tearoff=0)

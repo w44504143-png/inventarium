@@ -22,7 +22,7 @@ Inventarium is designed for small laboratory teams who need a simple, fast, and 
 - **Request Workflow**: Create purchase requests and track deliveries
 - **Memos Board**: Quick notes for items to order ("bulletin board")
 - **Statistics Dashboard**: Consumption analysis, rotation index, ABC classification
-- **Multi-language**: Italian, English, Spanish, German, and French UI
+- **Multi-language**: Italian, English, Spanish, German, French, and Simplified Chinese UI
 - **Decision Assistant**: Offline deterministic FEFO eligibility, in-transit quantity, and purchase-shortage calculation with explicit human confirmation
 
 ### Course-project extension
