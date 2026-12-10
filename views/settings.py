@@ -46,6 +46,23 @@ class UI(ChildView):
         entry_width = 40
 
         r = 0
+        language_box = ttk.LabelFrame(w, text=_("Interface Language / 界面语言"), padding=8)
+        language_box.grid(row=r, column=0, columnspan=2, sticky="ew", pady=(0, 10))
+        self.cmbLanguage = ttk.Combobox(
+            language_box,
+            textvariable=self.language,
+            state="readonly",
+            width=18,
+            style="App.TCombobox",
+            values=list(LANGUAGES.values()),
+        )
+        self.cmbLanguage.pack(side=tk.LEFT)
+        ttk.Label(
+            language_box,
+            text=_("Save and restart to apply the selected language."),
+        ).pack(side=tk.LEFT, padx=(10, 0))
+
+        r += 1
         ttk.Label(w, text=_("Hospital:")).grid(row=r, column=0, sticky=tk.W, pady=2)
         self.txtCompany = ttk.Entry(w, textvariable=self.company_name, width=entry_width)
         self.txtCompany.grid(row=r, column=1, sticky=tk.W, padx=5, pady=2)
@@ -89,16 +106,6 @@ class UI(ChildView):
                                        textvariable=self.idle_timeout)
         self.spnTimeout.pack(side=tk.LEFT)
         ttk.Label(timeout_frame, text=_("(0 = disabled)")).pack(side=tk.LEFT, padx=5)
-
-        # Language selection
-        r += 1
-        ttk.Label(w, text=_("Language:")).grid(row=r, column=0, sticky=tk.W, pady=2)
-        lang_frame = ttk.Frame(w)
-        lang_frame.grid(row=r, column=1, sticky=tk.W, padx=5, pady=2)
-        self.cmbLanguage = ttk.Combobox(lang_frame, textvariable=self.language,
-                                         state="readonly", width=15, style="App.TCombobox")
-        self.cmbLanguage["values"] = list(LANGUAGES.values())
-        self.cmbLanguage.pack(side=tk.LEFT)
 
         # Separator for local settings
         r += 1

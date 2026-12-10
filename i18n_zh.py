@@ -3,7 +3,9 @@
 ZH_TRANSLATIONS = {
     "File": "文件", "Settings": "设置", "Database": "数据库", "Configure": "配置",
     "Backup": "备份", "Compact": "压缩数据库", "Log": "日志", "Custom Label": "自定义标签",
-    "Language": "语言", "Exit": "退出", "Warehouse": "库存管理", "Stock": "库存",
+    "Language": "语言", "Interface Language / 界面语言": "界面语言",
+    "Save and restart to apply the selected language.": "保存并重启后应用所选语言。",
+    "Exit": "退出", "Warehouse": "库存管理", "Stock": "库存",
     "Print Stock": "打印库存", "Unload": "出库", "Expiring": "临期物资", "Memos": "备忘录",
     "Requests": "采购申请", "Deliveries": "到货登记", "Master Data": "基础资料",
     "Products": "产品", "Suppliers": "供应商", "Categories": "分类",
