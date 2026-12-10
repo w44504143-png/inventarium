@@ -155,7 +155,11 @@ class App(tk.Tk):
         # Ask confirmation only if not silent
         if not silent:
             msg = _("Do you want to quit Inventarium?")
-            if not messagebox.askokcancel("Inventarium", msg):
+            try:
+                dialog_parent = self.nametowidget(".main")
+            except (KeyError, tk.TclError):
+                dialog_parent = self
+            if not messagebox.askokcancel("Inventarium", msg, parent=dialog_parent):
                 self._exit_in_progress = False
                 # Restart monitor if user cancels
                 if self.monitor:
@@ -171,7 +175,11 @@ class App(tk.Tk):
         except Exception:
             pass
 
+        # ``quit`` only stops Tk's event loop and can leave a withdrawn root
+        # window/process alive.  Destroy the root so every child dialog and
+        # the pythonw process are closed as well.
         self.quit()
+        self.destroy()
 
 
 def main():
