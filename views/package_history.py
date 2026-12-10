@@ -116,12 +116,7 @@ class UI(ChildView):
                 total_ordered += ordered
                 total_delivered += delivered
 
-                # Format date dd-mm-yyyy
                 issued = row["issued"] or ""
-                if issued and "-" in issued:
-                    parts = issued.split("-")
-                    if len(parts) == 3:
-                        issued = f"{parts[2]}-{parts[1]}-{parts[0]}"
 
                 reference = row["reference"] or ""
 

@@ -71,6 +71,8 @@ class UI(ParentView):
                  foreground="orange").pack(side=tk.LEFT, padx=10)
         ttk.Label(legend, text=_("C = Low rotation"),
                  foreground="red").pack(side=tk.LEFT, padx=10)
+        ttk.Label(legend, text=_("Rotation uses current stock as an approximate average; coverage is unavailable with no consumption."),
+                  wraplength=480).pack(side=tk.LEFT, padx=10)
 
         # Results treeview
         tree_frame = ttk.Frame(f0)
@@ -201,9 +203,11 @@ class UI(ParentView):
 
             # Coverage days = Stock / Daily consumption
             daily_consumption = consumed / days if days > 0 else 0
-            coverage = round(stock / daily_consumption, 0) if daily_consumption > 0 else float('inf')
-            if coverage == float('inf'):
-                coverage_str = "∞"
+            coverage = round(stock / daily_consumption, 0) if daily_consumption > 0 else None
+            if stock == 0:
+                coverage_str = _("Out of stock")
+            elif coverage is None:
+                coverage_str = _("Cannot estimate")
             else:
                 coverage_str = str(int(coverage))
 

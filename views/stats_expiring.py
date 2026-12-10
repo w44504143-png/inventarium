@@ -100,6 +100,8 @@ class UI(ParentView):
         # FEFO efficiency
         ttk.Label(f0, text=_("FEFO Efficiency (First Expired First Out)"),
                  font=("", 10, "bold")).pack(anchor=tk.W, pady=(10, 0))
+        ttk.Label(f0, text=_("Historical FEFO may be incomplete before inventory event tracking was enabled."),
+                  wraplength=700).pack(anchor=tk.W)
 
         columns2 = ("product", "total_labels", "fefo_correct", "fefo_pct")
         self.tree_fefo = ttk.Treeview(f0, columns=columns2, show="headings", height=8)
@@ -278,6 +280,7 @@ class UI(ParentView):
                         JOIN batches b2 ON b2.batch_id = lb2.batch_id
                         WHERE b2.package_id = ?
                         AND b2.expiration < b1.expiration
+                        AND lb2.loaded <= lb1.unloaded
                         AND (lb2.status = 1 OR (lb2.status = 0 AND lb2.unloaded > lb1.unloaded))
                     )
                 """

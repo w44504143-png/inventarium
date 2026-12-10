@@ -212,11 +212,12 @@ class UI(ParentView):
                 SELECT SUM(d.quantity) AS delivered
                 FROM deliveries d
                 JOIN items i ON i.item_id = d.item_id
+                JOIN requests r ON r.request_id = i.request_id
                 JOIN packages pk ON pk.package_id = i.package_id
                 WHERE pk.supplier_id = ? AND d.status = 1
-                AND d.delivered >= ? AND d.delivered <= ?
+                AND r.issued >= ? AND r.issued <= ? AND d.delivered <= ?
             """
-            r2 = self.engine.read(False, sql2, (supplier_id, date_from_str, date_to_str))
+            r2 = self.engine.read(False, sql2, (supplier_id, date_from_str, date_to_str, date_to_str))
             items_delivered = r2["delivered"] if r2 and r2["delivered"] else 0
 
             # Get average TAT
@@ -227,10 +228,10 @@ class UI(ParentView):
                 JOIN requests r ON r.request_id = i.request_id
                 JOIN packages pk ON pk.package_id = i.package_id
                 WHERE pk.supplier_id = ? AND d.status = 1
-                AND d.delivered >= ? AND d.delivered <= ?
+                AND r.issued >= ? AND r.issued <= ? AND d.delivered <= ?
             """
-            r3 = self.engine.read(False, sql3, (supplier_id, date_from_str, date_to_str))
-            avg_tat = round(r3["avg_tat"], 1) if r3 and r3["avg_tat"] else 0
+            r3 = self.engine.read(False, sql3, (supplier_id, date_from_str, date_to_str, date_to_str))
+            avg_tat = round(r3["avg_tat"], 1) if r3 and r3["avg_tat"] is not None else _("No data available")
 
             items_ordered = row["items_ordered"] or 0
             completion = round((items_delivered / items_ordered * 100), 1) if items_ordered > 0 else 0

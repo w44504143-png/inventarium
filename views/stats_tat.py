@@ -247,7 +247,7 @@ class UI(ParentView):
             WHERE d.delivered >= ? AND d.delivered <= ? AND d.status = 1
         """
         row = self.engine.read(False, sql, (date_from, date_to))
-        avg_order_tat = round(row["avg_order_tat"], 1) if row and row["avg_order_tat"] else "N/D"
+        avg_order_tat = round(row["avg_order_tat"], 1) if row and row["avg_order_tat"] is not None else _("No data available")
 
         # Overall stock TAT
         sql = """
@@ -258,7 +258,7 @@ class UI(ParentView):
             AND lb.status = 0 AND lb.loaded IS NOT NULL
         """
         row = self.engine.read(False, sql, (date_from, date_to))
-        avg_stock_tat = round(row["avg_stock_tat"], 1) if row and row["avg_stock_tat"] else "N/D"
+        avg_stock_tat = round(row["avg_stock_tat"], 1) if row and row["avg_stock_tat"] is not None else _("No data available")
 
         # Display metrics
         self._add_metric(_("Avg order TAT:"), f"{avg_order_tat} {_('days')}")
