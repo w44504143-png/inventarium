@@ -8,6 +8,7 @@ from pathlib import Path
 from decision_service import DecisionRequest, DecisionService
 from schema_migrations import ensure_schema
 from ai_advice import AIAdviceClient, AIAdviceError
+from delivery_service import DeliveryCommand, DeliveryService
 from controller import Controller
 from dbms import DBMS
 
@@ -30,9 +31,21 @@ class CourseFeaturesTest(unittest.TestCase):
         ensure_schema(self.con)
     def tearDown(self): self.con.close(); self.tmp.cleanup()
     def test_migration_is_idempotent(self):
-        self.assertEqual(ensure_schema(self.con),2); self.assertEqual(ensure_schema(self.con),2)
+        self.assertEqual(ensure_schema(self.con),3); self.assertEqual(ensure_schema(self.con),3)
         names={r[0] for r in self.con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        self.assertTrue({'inventory_events','decision_sessions','decision_candidates','decision_audits'} <= names)
+        self.assertTrue({'inventory_events','decision_sessions','decision_candidates','decision_audits','delivery_commits'} <= names)
+
+    def test_delivery_is_atomic_and_idempotent(self):
+        before={t:self.con.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0] for t in ('batches','deliveries','labels','inventory_events')}
+        cmd=DeliveryCommand('delivery-test-1',5,3,1,'DDT-T','2026-12-10',1,lot='atomic-lot',expiration='2099-12-31')
+        service=DeliveryService(self.con,lambda:99000001)
+        with self.assertRaisesRegex(RuntimeError,'Injected'):
+            service.commit(cmd,fail_after='labels')
+        after_failure={t:self.con.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0] for t in before}
+        self.assertEqual(before,after_failure)
+        first=service.commit(cmd); second=service.commit(cmd)
+        self.assertEqual(first,second)
+        self.assertEqual(self.con.execute("SELECT COUNT(*) FROM delivery_commits WHERE correlation_id=?",(cmd.correlation_id,)).fetchone()[0],1)
     def test_candidate_excludes_expired_and_calculates_shortage(self):
         package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]
         self.con.execute("INSERT INTO batches(package_id,description,expiration,status) VALUES(?,?,?,1)",(package,'eligible','2099-12-31'))

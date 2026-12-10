@@ -14,10 +14,12 @@ import sys
 import inspect
 import datetime
 import tkinter as tk
+import uuid
 from tkinter import ttk
 from tkinter import messagebox
 
 from i18n import _
+from delivery_service import DeliveryCommand, DeliveryService
 from views.parent_view import ParentView
 from calendarium import Calendarium
 
@@ -622,28 +624,18 @@ class UI(ParentView):
             return
 
         try:
-            # Get or create batch
-            batch_id = self.get_or_create_batch()
-            if not batch_id:
-                messagebox.showerror(
-                    self.engine.app_title,
-                    _("Error creating batch!"),
-                    parent=self
-                )
-                return
-
-            # Create delivery record
-            delivery_id = self.create_delivery()
-            if not delivery_id:
-                messagebox.showerror(
-                    self.engine.app_title,
-                    _("Error recording delivery!"),
-                    parent=self
-                )
-                return
-
-            # Create labels
-            labels_created = self.create_labels(batch_id, labels_to_create)
+            existing_batch = self.dict_batches.get(self.cb_batches.current()) if self.batch_mode.get() == 0 else None
+            expiration = self.cal_expiration.get_date() if self.batch_mode.get() != 0 else None
+            command = DeliveryCommand(
+                correlation_id=uuid.uuid4().hex, item_id=self.selected_item["item_id"],
+                package_id=self.selected_item["package_id"], quantity=qty,
+                ddt=self.ddt.get().strip(), delivered=self.cal_delivered.get_date().isoformat(),
+                labels_count=labels_to_create, batch_id=existing_batch["batch_id"] if existing_batch else None,
+                lot=self.new_lot.get().strip(), expiration=expiration.isoformat() if expiration else None)
+            posted = DeliveryService(self.engine.con, self.engine.get_tick).commit(command)
+            labels_created = len(posted["label_ids"])
+            if self.print_labels_var.get() == 1:
+                self.print_labels(posted["label_ids"])
 
             # Success message
             label_word = _("label") if labels_created == 1 else _("labels")
@@ -659,8 +651,8 @@ class UI(ParentView):
             current_item_id = self.selected_item["item_id"] if self.selected_item else None
 
             # Check if all items in this request are now fully delivered
-            if current_request_id:
-                self.check_and_close_request(current_request_id)
+            if posted["request_closed"]:
+                messagebox.showinfo(self.engine.app_title, _("All items have been delivered.") + "\n" + _("The request has been closed."), parent=self)
 
             # Refresh and reposition
             self.clear_form()
