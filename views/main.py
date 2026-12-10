@@ -62,6 +62,7 @@ class Main(tk.Toplevel):
         self.set_title()
         self.init_ui()
         self.init_toolbar()
+        self.init_workspace()
         self.init_menu()
         self.init_status_bar()
         self.center_window()
@@ -91,6 +92,43 @@ class Main(tk.Toplevel):
             self.engine.create_button(toolbar, text, callback, width=3).pack(side=tk.TOP, padx=2, pady=2)
 
         toolbar.pack(side=tk.LEFT, fill=tk.Y, expand=0)
+
+    def init_workspace(self):
+        """Create the single-window tab workspace for primary pages."""
+        self.minsize(1050, 650)
+        self.workspace = ttk.Notebook(self.main_frame)
+        self.workspace.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(4, 0))
+
+        welcome = ttk.Frame(self.workspace, padding=28)
+        ttk.Label(
+            welcome,
+            text="Inventarium",
+            font=("TkDefaultFont", 18, "bold"),
+        ).pack(anchor=tk.W, pady=(0, 12))
+        ttk.Label(
+            welcome,
+            text="Choose a function from the menu or toolbar. Business pages open here as tabs.",
+            wraplength=680,
+        ).pack(anchor=tk.W)
+        self.workspace.add(welcome, text="Home")
+
+    def open_workspace_page(self, page, title):
+        """Add or focus a primary business page without another OS window."""
+        if str(page) not in self.workspace.tabs():
+            self.workspace.add(page, text=title)
+        else:
+            self.workspace.tab(page, text=title)
+        self.workspace.select(page)
+        page.focus_set()
+
+    def close_workspace_page(self, page):
+        """Close a workspace tab while keeping the application running."""
+        try:
+            if str(page) in self.workspace.tabs():
+                self.workspace.forget(page)
+            page.destroy()
+        except tk.TclError:
+            pass
 
     def init_menu(self):
         """Initialize menu bar."""

@@ -6,17 +6,20 @@ from tkinter import ttk, messagebox
 
 from decision_service import DecisionRequest, DecisionService
 from ai_advice import AIAdviceClient, AIAdviceError
+from views.parent_view import ParentView
 
-class UI(tk.Toplevel):
+class UI(ParentView):
     def __init__(self, parent):
         super().__init__(parent, name='decision_assistant')
-        self.engine=self.nametowidget('.').engine; self.title('Inventory Decision Assistant')
-        self.geometry('920x560'); self.transient(parent)
+        if self._reusing:
+            return
+        self.title('Inventory Decision Assistant')
         self.query=tk.StringVar(); self.quantity=tk.DoubleVar(value=1); self.planned=tk.StringVar(value=datetime.date.today().isoformat())
         self.status=tk.StringVar(value='Enter a material and calculate. AI explanation is optional; rules remain available offline.')
         self.result=None; self.candidates={}
         self.use_ai=tk.BooleanVar(value=True)
         self._build()
+        self.show()
     def _build(self):
         form=ttk.LabelFrame(self,text='Decision request',padding=10); form.pack(fill=tk.X,padx=10,pady=10)
         ttk.Label(form,text='Material name').grid(row=0,column=0,sticky='w'); ttk.Entry(form,textvariable=self.query,width=36).grid(row=0,column=1,padx=6)

@@ -29,6 +29,8 @@ Inventarium is designed for small laboratory teams who need a simple, fast, and 
 
 The `course-project-deliverable` branch adds a traceable AI-assisted decision-support vertical slice without replacing the original inventory workflow. On first startup it creates a timestamped database backup and applies idempotent schema migrations for inventory events and decision sessions. The assistant reads only relevant inventory and purchasing data, excludes expired or disabled batches, calculates shortages with ordinary program rules, and never unloads stock or creates an order automatically. When `OPENAI_API_KEY` is configured, the OpenAI Responses API produces clarifying questions and candidate explanations from the validated request and candidate summary. The model cannot access the database or change calculated values. An unavailable AI service does not block deterministic results.
 
+Primary business pages now open as tabs inside the main window, so switching between stock, requests, deliveries, statistics, master data, and the Decision Assistant does not create multiple desktop windows. Focused create/edit, confirmation, file-selection, and settings dialogs remain modal windows where appropriate.
+
 Optional AI setup on Windows PowerShell:
 
 ```powershell
