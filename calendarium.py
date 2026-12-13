@@ -25,6 +25,8 @@ Version: 2.2
 import datetime as _dt
 import tkinter as tk
 
+from i18n import _
+
 
 class Calendarium(tk.LabelFrame):
     """Composite date widget using three Spinboxes (day, month, year)."""
@@ -72,7 +74,7 @@ class Calendarium(tk.LabelFrame):
         lf_kwargs = {"bg": getattr(self, "_base_bg_color", None)}
 
         # Day
-        day_frame = tk.LabelFrame(self, text="Day", **lf_kwargs)
+        day_frame = tk.LabelFrame(self, text=_("Day"), **lf_kwargs)
         day_spin = tk.Spinbox(
             day_frame,
             width=2,
@@ -88,7 +90,7 @@ class Calendarium(tk.LabelFrame):
         self._spinboxes["day"] = day_spin
 
         # Month
-        month_frame = tk.LabelFrame(self, text="Month", **lf_kwargs)
+        month_frame = tk.LabelFrame(self, text=_("Month"), **lf_kwargs)
         month_spin = tk.Spinbox(
             month_frame,
             width=2,
@@ -104,7 +106,7 @@ class Calendarium(tk.LabelFrame):
         self._spinboxes["month"] = month_spin
 
         # Year
-        year_frame = tk.LabelFrame(self, text="Year", **lf_kwargs)
+        year_frame = tk.LabelFrame(self, text=_("Year"), **lf_kwargs)
         year_spin = tk.Spinbox(
             year_frame,
             width=5,

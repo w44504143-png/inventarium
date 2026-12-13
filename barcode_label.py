@@ -16,6 +16,7 @@ import subprocess
 from datetime import date
 
 from PIL import Image, ImageDraw, ImageFont
+from i18n import _
 
 # Try to import barcode libraries (code128 or python-barcode)
 code128 = None
@@ -68,6 +69,10 @@ class BarcodeLabel:
 
         # Try local fonts directory first, then system fonts
         font_paths = [
+            "C:/Windows/Fonts/msyh.ttc",
+            "C:/Windows/Fonts/msyhbd.ttc",
+            "C:/Windows/Fonts/simhei.ttf",
+            "C:/Windows/Fonts/simsun.ttc",
             os.path.join(os.path.dirname(__file__), "fonts", "arial.ttf"),
             "C:/Windows/Fonts/arial.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -218,8 +223,8 @@ class BarcodeLabel:
         )
 
         # Draw lot and expiration
-        draw.text((40, 50), f"Lotto: {lot}", fill=(0, 0, 0), font=lot_font)
-        draw.text((250, 50), f"Scad: {expiration}", fill=(0, 0, 0), font=lot_font)
+        draw.text((40, 50), f"{_('Batch:')} {lot}", fill=(0, 0, 0), font=lot_font)
+        draw.text((250, 50), f"{_('Expiration:')} {expiration}", fill=(0, 0, 0), font=lot_font)
 
         # Generate and paste barcode
         barcode_generated = False
@@ -282,7 +287,7 @@ class BarcodeLabel:
         if conservation:
             cons_text = conservation[:20]
             if in_the_dark:
-                cons_text += " | Al buio"
+                cons_text += f" | {_('Keep in dark')}"
             # Calculate position from right edge
             bbox = draw.textbbox((0, 0), cons_text, font=footer_font)
             cons_width = bbox[2] - bbox[0]

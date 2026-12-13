@@ -77,21 +77,56 @@ class Main(tk.Toplevel):
         self.main_frame.pack(fill=tk.BOTH, expand=1)
 
     def init_toolbar(self):
-        """Initialize toolbar with icon buttons."""
-        toolbar = ttk.Frame(self.main_frame)
+        """Create the document-specified left text navigation."""
+        navigation = ttk.Frame(self.main_frame, padding=(8, 8), width=188)
+        navigation.pack(side=tk.LEFT, fill=tk.Y)
+        navigation.pack_propagate(False)
 
-        buttons = (
-            ("▣", self.on_warehouse),       # Stock
-            ("⊕", self.on_open_requests),   # Requests
-            ("≡", self.on_stocks),          # Print
-            ("▮▯▮", self.on_barcode),       # Barcode
-            ("ℹ", self.on_about),           # Info
-            ("⏻", self.on_exit),            # Exit
+        ttk.Label(
+            navigation,
+            text=_("Function Navigation"),
+            font=("TkDefaultFont", 11, "bold"),
+        ).pack(fill=tk.X, pady=(0, 8))
+
+        groups = (
+            (_("Inventory Operations"), (
+                (_("Stock Query"), self.on_warehouse),
+                (_("Barcode / Label Status"), self.on_barcode),
+                (_("Expiration Management"), self.on_expiring),
+            )),
+            (_("Purchasing Operations"), (
+                (_("Purchase Requests"), self.on_open_requests),
+                (_("Delivery Registration"), self.on_deliveries),
+                (_("Inventory Decision Assistant"), self.on_decision_assistant),
+            )),
+            (_("Master Data"), (
+                (_("Products"), self.on_products),
+                (_("Suppliers"), self.on_suppliers),
+                (_("Categories"), self.on_categories),
+                (_("Locations"), self.on_locations),
+            )),
+            (_("Statistics"), (
+                (_("Dashboard"), self.on_stats_dashboard),
+                (_("Consumption"), self.on_stats_consumption),
+                (_("Rotation"), self.on_stats_rotation),
+            )),
         )
-        for text, callback in buttons:
-            self.engine.create_button(toolbar, text, callback, width=3).pack(side=tk.TOP, padx=2, pady=2)
 
-        toolbar.pack(side=tk.LEFT, fill=tk.Y, expand=0)
+        for group_title, buttons in groups:
+            ttk.Label(
+                navigation,
+                text=group_title,
+                foreground="#555555",
+            ).pack(fill=tk.X, pady=(7, 2))
+            for text, callback in buttons:
+                ttk.Button(
+                    navigation,
+                    text=text,
+                    command=callback,
+                ).pack(fill=tk.X, pady=1)
+
+        ttk.Separator(navigation, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=8)
+        ttk.Button(navigation, text=_("Settings"), command=self.on_settings).pack(fill=tk.X, pady=1)
 
     def init_workspace(self):
         """Create the single-window tab workspace for primary pages."""
@@ -102,12 +137,12 @@ class Main(tk.Toplevel):
         welcome = ttk.Frame(self.workspace, padding=28)
         ttk.Label(
             welcome,
-            text="Inventarium",
+            text=_("Laboratory Inventory Management System"),
             font=("TkDefaultFont", 18, "bold"),
         ).pack(anchor=tk.W, pady=(0, 12))
         ttk.Label(
             welcome,
-            text="Choose a function from the menu or toolbar. Business pages open here as tabs.",
+            text=_("Choose a function from the left navigation. Business pages open here as tabs."),
             wraplength=680,
         ).pack(anchor=tk.W)
         self.workspace.add(welcome, text=_("Home"))
@@ -231,6 +266,16 @@ class Main(tk.Toplevel):
 
     def init_status_bar(self):
         """Initialize status bar."""
+        self.refresh_status_bar()
+        self.status = ttk.Label(
+            self,
+            textvariable=self.status_bar_text,
+            style="StatusBar.TLabel"
+        )
+        self.status.pack(side=tk.BOTTOM, fill=tk.X)
+
+    def refresh_status_bar(self):
+        """Refresh organization details immediately after settings change."""
         company = self.engine.get_setting("company_name", "")
         lab = self.engine.get_setting("lab_name", "")
         if company and lab:
@@ -240,14 +285,8 @@ class Main(tk.Toplevel):
         elif lab:
             status_text = lab
         else:
-            status_text = f"Ready - {self.engine.get_today()}"
+            status_text = f"{_('Ready')} - {self.engine.get_today()}"
         self.status_bar_text.set(status_text)
-        self.status = ttk.Label(
-            self,
-            textvariable=self.status_bar_text,
-            style="StatusBar.TLabel"
-        )
-        self.status.pack(side=tk.BOTTOM, fill=tk.X)
 
     def on_open(self):
         """Called when window opens."""

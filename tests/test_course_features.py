@@ -1,4 +1,5 @@
 import datetime
+import ast
 import sqlite3
 import tempfile
 import unittest
@@ -186,5 +187,38 @@ class CourseFeaturesTest(unittest.TestCase):
         self.assertEqual(translator('Warehouse'), '库存管理')
         self.assertEqual(translator('Inventory Decision Assistant'), 'AI 智能物资辅助决策助手')
         self.assertEqual(translator('Confirm selected suggestion'), '确认所选建议')
+
+    def test_every_static_ui_message_has_chinese_translation(self):
+        from i18n_zh import ZH_TRANSLATIONS
+        used = set()
+        source_files = list(ROOT.glob('*.py')) + list((ROOT / 'views').glob('*.py'))
+        for source_file in source_files:
+            tree = ast.parse(source_file.read_text(encoding='utf-8'))
+            for node in ast.walk(tree):
+                if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)):
+                    continue
+                if node.func.id != '_' or not node.args:
+                    continue
+                value = node.args[0]
+                if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                    used.add(value.value)
+        self.assertEqual(sorted(used - set(ZH_TRANSLATIONS)), [])
+
+    def test_label_generator_uses_a_chinese_capable_font(self):
+        from barcode_label import BarcodeLabel
+        class LabelEngine:
+            def get_font(self): return None
+            def get_file(self, name): return str(Path(self_dir.name) / name)
+            def get_setting(self, name, default=""): return "实验室" if name == "lab_name" else default
+            def get_tick(self): return 20261213
+        self_dir = tempfile.TemporaryDirectory()
+        try:
+            generator = BarcodeLabel(LabelEngine())
+            self.assertIsNotNone(generator.font_path)
+            self.assertIsNotNone(generator._get_font(20).getmask("中文物资").getbbox())
+            output = Path(generator.generate_simple_label(["中文物资", "批次 A"], "实验室", 28))
+            self.assertTrue(output.is_file())
+        finally:
+            self_dir.cleanup()
 
 if __name__=='__main__': unittest.main()

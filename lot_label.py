@@ -15,6 +15,7 @@ import sys
 import subprocess
 
 from PIL import Image, ImageDraw, ImageFont
+from i18n import _
 
 
 class LotLabel:
@@ -45,6 +46,10 @@ class LotLabel:
 
         # Try local fonts directory first, then system fonts
         font_paths = [
+            "C:/Windows/Fonts/msyh.ttc",
+            "C:/Windows/Fonts/msyhbd.ttc",
+            "C:/Windows/Fonts/simhei.ttf",
+            "C:/Windows/Fonts/simsun.ttc",
             os.path.join(os.path.dirname(__file__), "fonts", "arial.ttf"),
             "C:/Windows/Fonts/arial.ttf",
             "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
@@ -216,16 +221,16 @@ class LotLabel:
         draw.line([(15, 55), (self.LABEL_WIDTH - 15, 55)], fill=(128, 128, 128), width=1)
 
         # Draw lot
-        draw.text((20, 65), f"Lotto: {lot}", fill=(0, 0, 0), font=info_font)
+        draw.text((20, 65), f"{_('Batch:')} {lot}", fill=(0, 0, 0), font=info_font)
 
         # Draw expiration
-        draw.text((20, 95), f"Scad.: {expiration}", fill=(0, 0, 0), font=info_font)
+        draw.text((20, 95), f"{_('Expiration:')} {expiration}", fill=(0, 0, 0), font=info_font)
 
         # Draw conservation
         if conservation:
-            cons_text = f"Cons.: {conservation[:22]}"
+            cons_text = f"{_('Storage:')} {conservation[:22]}"
             if in_the_dark:
-                cons_text += " | Al buio"
+                cons_text += f" | {_('Keep in dark')}"
             draw.text((20, 130), cons_text, fill=(0, 0, 0), font=detail_font)
 
         # Draw location (room + type + shelf)
@@ -235,10 +240,10 @@ class LotLabel:
         if location_type:
             location_parts.append(location_type)
         if shelf:
-            location_parts.append(f"Rip.{shelf}")
+            location_parts.append(f"{_('Shelf:')} {shelf}")
         if location_parts:
             location_text = " - ".join(location_parts)
-            draw.text((20, 160), f"Ubic.: {location_text[:28]}", fill=(0, 0, 0), font=detail_font)
+            draw.text((20, 160), f"{_('Location:')} {location_text[:28]}", fill=(0, 0, 0), font=detail_font)
 
         # Draw footer with lab name
         lab_name = self.engine.get_setting("lab_name", "")

@@ -195,6 +195,10 @@ class UI(ChildView):
 
             # Update idle monitor with new timeout
             self._update_monitor()
+            try:
+                self.nametowidget(".main").refresh_status_bar()
+            except (KeyError, tk.TclError, AttributeError):
+                pass
 
             messagebox.showinfo(
                 self.engine.app_title,
