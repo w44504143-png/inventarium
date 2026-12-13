@@ -136,7 +136,7 @@ class App(tk.Tk):
         """Show about dialog."""
         messagebox.showinfo("Inventarium", self.info)
 
-    def on_exit(self, evt=None, silent=False):
+    def on_exit(self, evt=None, silent=False, immediate=False):
         """Handle application exit.
 
         Args:
@@ -166,6 +166,14 @@ class App(tk.Tk):
                     self._start_monitor()
                 return
 
+        # For a title-bar close, remove every window before database cleanup.
+        # This keeps the Windows X responsive even if cleanup takes a moment.
+        if immediate:
+            try:
+                self.destroy()
+            except tk.TclError:
+                pass
+
         # Cleanup and exit
         try:
             if self.engine:
@@ -178,8 +186,12 @@ class App(tk.Tk):
         # ``quit`` only stops Tk's event loop and can leave a withdrawn root
         # window/process alive.  Destroy the root so every child dialog and
         # the pythonw process are closed as well.
-        self.quit()
-        self.destroy()
+        try:
+            self.quit()
+            if not immediate:
+                self.destroy()
+        except tk.TclError:
+            pass
 
 
 def main():

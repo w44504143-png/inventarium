@@ -77,15 +77,6 @@ class Main(tk.Toplevel):
         self.main_frame.pack(fill=tk.BOTH, expand=1)
         self.configure(background=self.engine.CANVAS)
 
-        header = ttk.Frame(self.main_frame, style="Header.TFrame", padding=(18, 12))
-        header.pack(side=tk.TOP, fill=tk.X)
-        ttk.Label(header, text="Inventarium", style="HeaderTitle.TLabel").pack(side=tk.LEFT)
-        ttk.Label(
-            header,
-            text=f"{_('Stock')}　{_('Purchasing')}　{_('Expiring')}　{_('Statistics')}　{_('AI Decision')}",
-            style="HeaderNav.TLabel",
-        ).pack(side=tk.LEFT, padx=(34, 0))
-
         self.content_frame = ttk.Frame(self.main_frame)
         self.content_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
@@ -99,6 +90,12 @@ class Main(tk.Toplevel):
             navigation,
             text=_("Function Navigation"),
             style="SidebarTitle.TLabel",
+        ).pack(fill=tk.X, pady=(0, 8))
+        ttk.Button(
+            navigation,
+            text=_("Exit"),
+            command=self.on_window_close,
+            style="Exit.TButton",
         ).pack(fill=tk.X, pady=(0, 8))
 
         groups = (
@@ -630,8 +627,13 @@ class Main(tk.Toplevel):
         self.geometry(f"{width}x{height}+{x}+{y}")
 
     def on_window_close(self):
-        """Close immediately from the title-bar X without a hidden prompt."""
-        self.nametowidget(".").on_exit(silent=True)
+        """Hide the window first, then close without a hidden prompt."""
+        try:
+            self.withdraw()
+            self.update_idletasks()
+        except tk.TclError:
+            pass
+        self.nametowidget(".").on_exit(silent=True, immediate=True)
 
     def on_change_language(self, lang_code):
         """Change application language (requires restart)."""

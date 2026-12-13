@@ -154,6 +154,9 @@ class Tools:
         style.configure("Secondary.TButton", background="#D9D9D9", foreground=self.TEXT,
                         font=font, padding=(10, 6))
         style.map("Secondary.TButton", background=[("active", "#C7C7C7")])
+        style.configure("Exit.TButton", background=self.RED, foreground=self.WHITE,
+                        font=("Microsoft YaHei UI", 10, "bold"), padding=(10, 6))
+        style.map("Exit.TButton", background=[("pressed", "#8E1B1B"), ("active", "#A92222")])
 
         style.configure("TNotebook", background=bg_color, borderwidth=0)
         style.configure("TNotebook.Tab", background=self.PANEL, foreground=self.TEXT,
