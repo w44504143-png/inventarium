@@ -23,7 +23,7 @@ class UI(ParentView):
         self._build()
         self.show()
     def _build(self):
-        form=ttk.LabelFrame(self,text=_('Decision request'),padding=10); form.pack(fill=tk.X,padx=10,pady=10)
+        form=ttk.LabelFrame(self,text=_('Decision request'),padding=10,style='App.TLabelframe'); form.pack(fill=tk.X,padx=10,pady=10)
         ttk.Label(form,text=_('Material name')).grid(row=0,column=0,sticky='w'); ttk.Entry(form,textvariable=self.query,width=36).grid(row=0,column=1,padx=6)
         ttk.Label(form,text=_('Specification / concentration')).grid(row=0,column=2,sticky='w'); ttk.Entry(form,textvariable=self.specification,width=18).grid(row=0,column=3,padx=6)
         ttk.Label(form,text=_('Required quantity')).grid(row=0,column=4,sticky='w'); ttk.Entry(form,textvariable=self.quantity,width=8).grid(row=0,column=5,padx=4)
@@ -31,21 +31,21 @@ class UI(ParentView):
         ttk.Label(form,text=_('Planned date (YYYY-MM-DD)')).grid(row=1,column=0,sticky='w',pady=(6,0)); ttk.Entry(form,textvariable=self.planned,width=14).grid(row=1,column=1,padx=6,pady=(6,0))
         ttk.Label(form,text=_('Purpose / notes')).grid(row=1,column=2,sticky='w',pady=(6,0)); ttk.Entry(form,textvariable=self.notes,width=28).grid(row=1,column=3,columnspan=2,padx=6,pady=(6,0),sticky='ew')
         ttk.Checkbutton(form,text=_('Use AI explanation when configured'),variable=self.use_ai).grid(row=2,column=1,columnspan=3,sticky='w',pady=(6,0))
-        ttk.Button(form,text=_('Calculate'),command=self.calculate).grid(row=0,column=7,padx=8)
+        ttk.Button(form,text=_('Calculate'),command=self.calculate,style='App.TButton').grid(row=0,column=7,padx=8)
         cols=('product','package','available','transit','shortage','location','batches')
         self.tree=ttk.Treeview(self,columns=cols,show='headings',height=14)
         labels=tuple(_(x) for x in ('Product','Package','Available labels','In transit','Shortage','Location','Eligible batches'))
         widths=(150,130,90,80,80,110,220)
         for c,l,w in zip(cols,labels,widths): self.tree.heading(c,text=l); self.tree.column(c,width=w,anchor='center')
         self.tree.pack(fill=tk.BOTH,expand=True,padx=10)
-        ai=ttk.LabelFrame(self,text=_('AI explanation'),padding=6); ai.pack(fill=tk.X,padx=10,pady=(8,0))
-        self.ai_text=tk.Text(ai,height=5,wrap=tk.WORD,state=tk.DISABLED); self.ai_text.pack(fill=tk.X)
+        ai=ttk.LabelFrame(self,text=_('AI explanation'),padding=6,style='App.TLabelframe'); ai.pack(fill=tk.X,padx=10,pady=(8,0))
+        self.ai_text=tk.Text(ai,height=5,wrap=tk.WORD,state=tk.DISABLED,background='#FFFFFF',foreground='#1F2937',relief=tk.FLAT); self.ai_text.pack(fill=tk.X)
         bottom=ttk.Frame(self); bottom.pack(fill=tk.X,padx=10,pady=10)
         ttk.Label(bottom,textvariable=self.status,wraplength=700).pack(side=tk.LEFT,fill=tk.X,expand=True)
-        self.draft_button=ttk.Button(bottom,text=_('Create purchase draft'),command=self.create_draft,state=tk.DISABLED); self.draft_button.pack(side=tk.RIGHT,padx=4)
-        self.stock_button=ttk.Button(bottom,text=_('Open stock'),command=self.open_stock,state=tk.DISABLED); self.stock_button.pack(side=tk.RIGHT,padx=4)
-        ttk.Button(bottom,text=_('Abandon suggestion'),command=self.abandon).pack(side=tk.RIGHT,padx=4)
-        ttk.Button(bottom,text=_('Confirm selected suggestion'),command=self.confirm).pack(side=tk.RIGHT,padx=4)
+        self.draft_button=ttk.Button(bottom,text=_('Create purchase draft'),command=self.create_draft,state=tk.DISABLED,style='Warning.TButton'); self.draft_button.pack(side=tk.RIGHT,padx=4)
+        self.stock_button=ttk.Button(bottom,text=_('Open stock'),command=self.open_stock,state=tk.DISABLED,style='App.TButton'); self.stock_button.pack(side=tk.RIGHT,padx=4)
+        ttk.Button(bottom,text=_('Abandon suggestion'),command=self.abandon,style='Secondary.TButton').pack(side=tk.RIGHT,padx=4)
+        ttk.Button(bottom,text=_('Confirm selected suggestion'),command=self.confirm,style='Success.TButton').pack(side=tk.RIGHT,padx=4)
     def calculate(self):
         try:
             req=DecisionRequest(self.query.get(),float(self.quantity.get()),self.planned.get(),None,
@@ -56,7 +56,7 @@ class UI(ParentView):
                 self.status.set(_('AI is matching the request to the verified catalog...'))
                 threading.Thread(target=self._load_match,args=(req,catalog,client),daemon=True).start(); return
             self._calculate_rules(req,None,None)
-        except Exception as exc: messagebox.showerror('Decision Assistant',str(exc),parent=self)
+        except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),str(exc),parent=self)
     def _load_match(self,req,catalog,client):
         try: outcome=(client.match_candidates(req.__dict__,catalog),None)
         except AIAdviceError as exc: outcome=(None,str(exc))
@@ -73,13 +73,17 @@ class UI(ParentView):
                 self.candidates[c['candidate_id']]=c
                 self.tree.insert('',tk.END,iid=c['candidate_id'],values=(c['product_name'],c['packaging'],c['available'],c['in_transit'],c['shortage'],c['location'],c['batches'] or _('Unknown')))
             insufficient=sum(bool(c.get('insufficient_data')) for c in self.result['candidates'])
-            self.status.set(f"{len(self.candidates)} candidate(s), {insufficient} with insufficient data. "
-              f"Rule {self.result['rule_version']}; data {self.result['data_timestamp']}. No business record was changed.")
+            self.status.set(_('Candidate calculation summary').format(
+                count=len(self.candidates),
+                insufficient=insufficient,
+                rule=self.result['rule_version'],
+                data_time=self.result['data_timestamp'],
+            ))
             if self.use_ai.get():
-                self.status.set(self.status.get()+' Requesting optional AI explanation...')
+                self.status.set(self.status.get()+' '+_('Requesting optional AI explanation...'))
                 snapshot=self.result
                 threading.Thread(target=self._load_ai,args=(snapshot,),daemon=True).start()
-        except Exception as exc: messagebox.showerror('Decision Assistant',str(exc),parent=self)
+        except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),str(exc),parent=self)
     def _load_ai(self,result):
         client=AIAdviceClient()
         try:
@@ -97,13 +101,13 @@ class UI(ParentView):
         self.ai_text.config(state=tk.NORMAL); self.ai_text.delete('1.0',tk.END)
         if result['ai_status']=='completed':
             advice=result['ai_explanation']; lines=[advice['summary']]
-            lines += [f"Question: {q}" for q in advice['clarifying_questions']]
+            lines += [f"{_('Question:')} {q}" for q in advice['clarifying_questions']]
             lines += [f"{x['candidate_id']}: {x['explanation']}" for x in advice['candidate_explanations']]
-            lines += [f"Limitation: {x}" for x in advice['limitations']]
-            self.ai_text.insert('1.0','\n'.join(lines)); self.status.set('Rule calculation complete; AI explanation received. Review before confirming.')
+            lines += [f"{_('Limitation:')} {x}" for x in advice['limitations']]
+            self.ai_text.insert('1.0','\n'.join(lines)); self.status.set(_('Rule calculation complete; AI explanation received. Review before confirming.'))
         else:
-            self.ai_text.insert('1.0','AI unavailable. Deterministic candidates and shortage remain valid.\n'+result.get('ai_error',''))
-            self.status.set('Rule calculation complete; AI unavailable, so fallback results are shown.')
+            self.ai_text.insert('1.0',_('AI unavailable. Deterministic candidates and shortage remain valid.')+'\n'+result.get('ai_error',''))
+            self.status.set(_('Rule calculation complete; AI unavailable, so fallback results are shown.'))
         self.ai_text.config(state=tk.DISABLED)
     def confirm(self):
         selected=self.tree.selection()
@@ -112,9 +116,9 @@ class UI(ParentView):
         try:
             DecisionService(self.engine.con).confirm(self.result['session_id'],selected[0])
             c=self.candidates[selected[0]]
-            self.status.set(f"Suggestion confirmed for {c['product_name']}. This did not unload stock or create a purchase request.")
+            self.status.set(_('Suggestion confirmed without business write').format(product=c['product_name']))
             self.stock_button.config(state=tk.NORMAL); self.draft_button.config(state=tk.NORMAL if c.get('shortage') else tk.DISABLED)
-        except Exception as exc: messagebox.showerror('Decision Assistant',str(exc),parent=self)
+        except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),str(exc),parent=self)
 
     def abandon(self):
         if not self.result: return

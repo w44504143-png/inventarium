@@ -17,7 +17,19 @@ from typing import List
 class Tools:
     """Style configuration and utilities."""
 
-    BASE_BG_RGB = (240, 240, 237)
+    # Palette follows the UI wireframe in the design specification.
+    NAVY = "#1E3F68"
+    BLUE = "#5B9BD5"
+    LIGHT_BLUE = "#D6E2F3"
+    CANVAS = "#F7F9FC"
+    PANEL = "#EEF2F6"
+    WHITE = "#FFFFFF"
+    TEXT = "#1F2937"
+    MUTED = "#64748B"
+    GREEN = "#70AD47"
+    ORANGE = "#ED7D31"
+    RED = "#C62828"
+    BASE_BG_RGB = (247, 249, 252)
 
     def __init__(self) -> None:
         """Initialize shared style instance."""
@@ -30,17 +42,41 @@ class Tools:
         """Set a unified theme and styles for the application widgets."""
         style.theme_use("clam")
 
-        bg_color = self.get_rgb(*self.BASE_BG_RGB)
-        style.configure(".", background=bg_color, font=('TkFixedFont'))
+        bg_color = self.CANVAS
+        font = ("Microsoft YaHei UI", 10)
+        style.configure(".", background=bg_color, foreground=self.TEXT, font=font)
+
+        style.configure("TFrame", background=bg_color)
+        style.configure("TLabel", background=bg_color, foreground=self.TEXT)
+        style.configure("Content.TFrame", background=self.WHITE)
+        style.configure("Sidebar.TFrame", background=self.PANEL)
+        style.configure("Header.TFrame", background=self.NAVY)
+        style.configure("HeaderTitle.TLabel", background=self.NAVY,
+                        foreground=self.WHITE, font=("Microsoft YaHei UI", 15, "bold"))
+        style.configure("HeaderNav.TLabel", background=self.NAVY,
+                        foreground=self.WHITE, font=("Microsoft YaHei UI", 10, "bold"))
+        style.configure("SidebarTitle.TLabel", background=self.PANEL,
+                        foreground=self.NAVY, font=("Microsoft YaHei UI", 11, "bold"))
+        style.configure("SidebarGroup.TLabel", background=self.PANEL,
+                        foreground=self.MUTED, font=("Microsoft YaHei UI", 9, "bold"))
+        style.configure("Title.TLabel", background=self.WHITE,
+                        foreground=self.NAVY, font=("Microsoft YaHei UI", 18, "bold"))
+        style.configure("Body.TLabel", background=self.WHITE, foreground=self.TEXT)
 
         # Treeview styling
-        style.map('Treeview',
-                  foreground=self.fixed_map('foreground'),
-                  background=self.fixed_map('background'))
+        style.configure("Treeview", background=self.WHITE, fieldbackground=self.WHITE,
+                        foreground=self.TEXT, rowheight=28)
+        style.map("Treeview",
+                  background=[("selected", self.NAVY)],
+                  foreground=[("selected", self.WHITE)])
 
         style.configure("Treeview.Heading",
-                        background=bg_color,
-                        font=("TkFixedFont", 10))
+                        background=self.LIGHT_BLUE,
+                        foreground=self.TEXT,
+                        relief=tk.FLAT,
+                        padding=(6, 7),
+                        font=("Microsoft YaHei UI", 10, "bold"))
+        style.map("Treeview.Heading", background=[("active", "#C5D6ED")])
 
         style.layout("Treeview", [('Treeview.treearea', {'sticky': 'nswe'})])
 
@@ -48,30 +84,32 @@ class Tools:
         style.configure("StatusBar.TFrame",
                         relief=tk.FLAT,
                         padding=4,
-                        background=bg_color)
+                        background=self.NAVY)
 
         style.configure("StatusBar.TLabel",
-                        background=bg_color,
+                        background=self.NAVY,
+                        foreground=self.WHITE,
                         padding=2,
                         relief=tk.SUNKEN,
-                        font="TkFixedFont")
+                        font=font)
 
         # Application widget styles
         style.configure("App.TLabel",
                         background=bg_color,
                         padding=2,
                         anchor=tk.W,
-                        font="TkFixedFont")
+                        font=font)
 
         style.configure("App.TLabelframe",
                         background=bg_color,
                         relief=tk.GROOVE,
                         padding=2,
-                        font="TkFixedFont")
+                        foreground=self.NAVY,
+                        font=("Microsoft YaHei UI", 10, "bold"))
 
         style.configure("App.TLabelframe.Label",
                         background=bg_color,
-                        font="TkFixedFont")
+                        font=font)
 
         style.configure("Buttons.TFrame",
                         background=bg_color,
@@ -86,19 +124,43 @@ class Tools:
         style.configure("App.TRadiobutton",
                         background=bg_color,
                         padding=4,
-                        font="TkFixedFont")
+                        font=font)
 
         style.configure("App.TCheckbutton",
                         background=bg_color,
                         padding=4,
-                        font="TkFixedFont")
+                        font=font)
 
         style.configure("App.TCombobox",
                         font="TkFixedFont")
 
-        style.configure("App.TButton",
-                        font="TkFixedFont",
-                        padding=(10, 5))
+        style.configure("App.TButton", background=self.BLUE, foreground=self.WHITE,
+                        font=("Microsoft YaHei UI", 10, "bold"), padding=(10, 6))
+        style.map("App.TButton",
+                  background=[("pressed", "#3E7FB8"), ("active", "#4C8FC8"),
+                              ("disabled", "#CBD5E1")],
+                  foreground=[("disabled", "#64748B")])
+        style.configure("Nav.TButton", background=self.WHITE, foreground=self.NAVY,
+                        anchor=tk.W, padding=(10, 6), font=font)
+        style.map("Nav.TButton",
+                  background=[("pressed", self.LIGHT_BLUE), ("active", "#E0EAF6")],
+                  foreground=[("active", self.NAVY)])
+        style.configure("Success.TButton", background=self.GREEN, foreground=self.WHITE,
+                        font=("Microsoft YaHei UI", 10, "bold"), padding=(10, 6))
+        style.map("Success.TButton", background=[("active", "#5E963C"), ("disabled", "#CBD5E1")])
+        style.configure("Warning.TButton", background=self.ORANGE, foreground=self.WHITE,
+                        font=("Microsoft YaHei UI", 10, "bold"), padding=(10, 6))
+        style.map("Warning.TButton", background=[("active", "#D96C25"), ("disabled", "#CBD5E1")])
+        style.configure("Secondary.TButton", background="#D9D9D9", foreground=self.TEXT,
+                        font=font, padding=(10, 6))
+        style.map("Secondary.TButton", background=[("active", "#C7C7C7")])
+
+        style.configure("TNotebook", background=bg_color, borderwidth=0)
+        style.configure("TNotebook.Tab", background=self.PANEL, foreground=self.TEXT,
+                        padding=(12, 7), font=font)
+        style.map("TNotebook.Tab",
+                  background=[("selected", self.WHITE), ("active", self.LIGHT_BLUE)],
+                  foreground=[("selected", self.NAVY)])
 
     def create_button(self, parent, text: str, command, width: int = 10,
                        underline: int = 0, **kwargs) -> ttk.Button:

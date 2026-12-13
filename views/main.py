@@ -55,7 +55,7 @@ class Main(tk.Toplevel):
     def __init__(self, parent):
         super().__init__(name="main")
 
-        self.protocol("WM_DELETE_WINDOW", self.on_exit)
+        self.protocol("WM_DELETE_WINDOW", self.on_window_close)
         self.parent = parent
         self.engine = self.nametowidget(".").engine
         self.status_bar_text = tk.StringVar()
@@ -75,17 +75,30 @@ class Main(tk.Toplevel):
         """Initialize main UI frame."""
         self.main_frame = ttk.Frame(self)
         self.main_frame.pack(fill=tk.BOTH, expand=1)
+        self.configure(background=self.engine.CANVAS)
+
+        header = ttk.Frame(self.main_frame, style="Header.TFrame", padding=(18, 12))
+        header.pack(side=tk.TOP, fill=tk.X)
+        ttk.Label(header, text="Inventarium", style="HeaderTitle.TLabel").pack(side=tk.LEFT)
+        ttk.Label(
+            header,
+            text=f"{_('Stock')}　{_('Requests')}　{_('Expiring')}　{_('Statistics')}　{_('Inventory Decision Assistant')}",
+            style="HeaderNav.TLabel",
+        ).pack(side=tk.LEFT, padx=(34, 0))
+
+        self.content_frame = ttk.Frame(self.main_frame)
+        self.content_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
     def init_toolbar(self):
         """Create the document-specified left text navigation."""
-        navigation = ttk.Frame(self.main_frame, padding=(8, 8), width=188)
+        navigation = ttk.Frame(self.content_frame, style="Sidebar.TFrame", padding=(10, 10), width=238)
         navigation.pack(side=tk.LEFT, fill=tk.Y)
         navigation.pack_propagate(False)
 
         ttk.Label(
             navigation,
             text=_("Function Navigation"),
-            font=("TkDefaultFont", 11, "bold"),
+            style="SidebarTitle.TLabel",
         ).pack(fill=tk.X, pady=(0, 8))
 
         groups = (
@@ -116,34 +129,37 @@ class Main(tk.Toplevel):
             ttk.Label(
                 navigation,
                 text=group_title,
-                foreground="#555555",
+                style="SidebarGroup.TLabel",
             ).pack(fill=tk.X, pady=(7, 2))
             for text, callback in buttons:
                 ttk.Button(
                     navigation,
                     text=text,
                     command=callback,
+                    style="Nav.TButton",
                 ).pack(fill=tk.X, pady=1)
 
         ttk.Separator(navigation, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=8)
-        ttk.Button(navigation, text=_("Settings"), command=self.on_settings).pack(fill=tk.X, pady=1)
+        ttk.Button(navigation, text=_("Settings"), command=self.on_settings,
+                   style="Nav.TButton").pack(fill=tk.X, pady=1)
 
     def init_workspace(self):
         """Create the single-window tab workspace for primary pages."""
         self.minsize(1050, 650)
-        self.workspace = ttk.Notebook(self.main_frame)
+        self.workspace = ttk.Notebook(self.content_frame)
         self.workspace.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(4, 0))
 
-        welcome = ttk.Frame(self.workspace, padding=28)
+        welcome = ttk.Frame(self.workspace, padding=28, style="Content.TFrame")
         ttk.Label(
             welcome,
             text=_("Laboratory Inventory Management System"),
-            font=("TkDefaultFont", 18, "bold"),
+            style="Title.TLabel",
         ).pack(anchor=tk.W, pady=(0, 12))
         ttk.Label(
             welcome,
             text=_("Choose a function from the left navigation. Business pages open here as tabs."),
             wraplength=680,
+            style="Body.TLabel",
         ).pack(anchor=tk.W)
         self.workspace.add(welcome, text=_("Home"))
 
@@ -605,13 +621,17 @@ class Main(tk.Toplevel):
 
     def center_window(self):
         """Center window on screen."""
-        width = 800
-        height = 600
+        width = min(1180, self.winfo_screenwidth() - 40)
+        height = min(760, self.winfo_screenheight() - 80)
         screen_width = self.winfo_screenwidth()
         screen_height = self.winfo_screenheight()
         x = (screen_width - width) // 2
         y = (screen_height - height) // 2
         self.geometry(f"{width}x{height}+{x}+{y}")
+
+    def on_window_close(self):
+        """Close immediately from the title-bar X without a hidden prompt."""
+        self.nametowidget(".").on_exit(silent=True)
 
     def on_change_language(self, lang_code):
         """Change application language (requires restart)."""
