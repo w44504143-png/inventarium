@@ -35,6 +35,7 @@ class ConfigDialog(tk.Toplevel):
         self.transient(parent)
         self.grab_set()
         self.resizable(False, False)
+        self.protocol("WM_DELETE_WINDOW", self.on_cancel)
 
         self.db_path = tk.StringVar(value=DEFAULT_DB_PATH)
 

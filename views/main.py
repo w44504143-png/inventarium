@@ -143,8 +143,21 @@ class Main(tk.Toplevel):
     def init_workspace(self):
         """Create the single-window tab workspace for primary pages."""
         self.minsize(1050, 650)
-        self.workspace = ttk.Notebook(self.content_frame)
-        self.workspace.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(4, 0))
+        workspace_area = ttk.Frame(self.content_frame, style="Content.TFrame")
+        workspace_area.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(4, 0))
+
+        page_bar = ttk.Frame(workspace_area, style="Content.TFrame", padding=(8, 6))
+        page_bar.pack(side=tk.TOP, fill=tk.X)
+        ttk.Label(page_bar, text=_("Workspace"), style="Body.TLabel").pack(side=tk.LEFT)
+        ttk.Button(
+            page_bar,
+            text=_("Close current page"),
+            command=self.close_current_workspace_page,
+            style="Secondary.TButton",
+        ).pack(side=tk.RIGHT)
+
+        self.workspace = ttk.Notebook(workspace_area)
+        self.workspace.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
         welcome = ttk.Frame(self.workspace, padding=28, style="Content.TFrame")
         ttk.Label(
@@ -159,6 +172,8 @@ class Main(tk.Toplevel):
             style="Body.TLabel",
         ).pack(anchor=tk.W)
         self.workspace.add(welcome, text=_("Home"))
+        self.welcome_page = welcome
+        self.bind_all("<Control-w>", self.close_current_workspace_page)
 
     def open_workspace_page(self, page, title):
         """Add or focus a primary business page without another OS window."""
@@ -176,6 +191,20 @@ class Main(tk.Toplevel):
                 self.workspace.forget(page)
             page.destroy()
         except tk.TclError:
+            pass
+
+    def close_current_workspace_page(self, evt=None):
+        """Close the selected business tab; keep the Home tab available."""
+        selected = self.workspace.select()
+        if not selected or selected == str(self.welcome_page):
+            return
+        try:
+            page = self.nametowidget(selected)
+            if hasattr(page, "on_cancel"):
+                page.on_cancel()
+            else:
+                self.close_workspace_page(page)
+        except (KeyError, tk.TclError):
             pass
 
     def init_menu(self):

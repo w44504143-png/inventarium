@@ -155,6 +155,8 @@ ZH_TRANSLATIONS.update({
     "Suggestion confirmed without business write": "已确认物资“{product}”的建议；未执行出库，也未创建采购申请。",
     "AI Decision": "AI辅助决策",
     "Purchasing": "采购",
+    "Workspace": "工作区",
+    "Close current page": "关闭当前页",
     "Candidates and calculation basis": "候选与计算依据",
     "(optional - if in tender)": "（招标采购时选填）",
     "=== Expired Batches ===": "=== 过期批次 ===",

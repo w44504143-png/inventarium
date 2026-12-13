@@ -211,6 +211,7 @@ class UI(ParentView):
         info_win.transient(self)
         info_win.resizable(0, 0)
         info_win.attributes("-topmost", True)
+        info_win.protocol("WM_DELETE_WINDOW", info_win.destroy)
 
         f = ttk.Frame(info_win, padding=15)
         f.pack(fill=tk.BOTH, expand=1)
