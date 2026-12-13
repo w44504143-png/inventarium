@@ -46,6 +46,7 @@ class UI(ParentView):
         field(_('Purpose / notes'),self.notes,8)
         ttk.Checkbutton(form,text=_('Use AI explanation when configured'),variable=self.use_ai,style='App.TCheckbutton').grid(row=10,column=0,sticky='w',pady=(10,6))
         ttk.Button(form,text=_('Calculate'),command=self.calculate,style='App.TButton').grid(row=11,column=0,sticky='ew',pady=(6,0))
+        ttk.Button(form,text=_('Close'),command=self.on_cancel,style='Secondary.TButton').grid(row=12,column=0,sticky='ew',pady=(6,0))
 
         results=ttk.Frame(body,style='Content.TFrame',padding=(10,0,0,0))
         body.add(results,weight=1)

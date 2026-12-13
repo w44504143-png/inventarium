@@ -8,6 +8,7 @@ License: GNU GPL v3
 import tkinter as tk
 from tkinter import ttk
 
+from i18n import _
 from views.parent_view import ParentView
 
 
@@ -46,6 +47,9 @@ class UI(ParentView):
         )
         self.txLicense.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.config(command=self.txLicense.yview)
+
+        ttk.Button(main, text=_("Close"), command=self.on_cancel,
+                   style="Secondary.TButton").pack(side=tk.RIGHT, pady=(8, 0))
 
     def on_open(self):
         msg = self.engine.get_license()

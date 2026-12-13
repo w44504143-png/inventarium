@@ -137,15 +137,6 @@ class Main(tk.Toplevel):
         workspace_area = ttk.Frame(self.content_frame, style="Content.TFrame")
         workspace_area.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(4, 0))
 
-        page_bar = ttk.Frame(workspace_area, style="Content.TFrame", padding=(6, 4))
-        page_bar.pack(side=tk.TOP, fill=tk.X)
-        ttk.Button(
-            page_bar,
-            text=_("Close page"),
-            command=self.close_current_workspace_page,
-            style="Secondary.TButton",
-        ).pack(side=tk.RIGHT)
-
         self.workspace = ttk.Notebook(workspace_area)
         self.workspace.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
