@@ -82,7 +82,7 @@ class Main(tk.Toplevel):
         ttk.Label(header, text="Inventarium", style="HeaderTitle.TLabel").pack(side=tk.LEFT)
         ttk.Label(
             header,
-            text=f"{_('Stock')}　{_('Requests')}　{_('Expiring')}　{_('Statistics')}　{_('Inventory Decision Assistant')}",
+            text=f"{_('Stock')}　{_('Purchasing')}　{_('Expiring')}　{_('Statistics')}　{_('AI Decision')}",
             style="HeaderNav.TLabel",
         ).pack(side=tk.LEFT, padx=(34, 0))
 
