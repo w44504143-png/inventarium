@@ -191,7 +191,11 @@ class CourseFeaturesTest(unittest.TestCase):
     def test_every_static_ui_message_has_chinese_translation(self):
         from i18n_zh import ZH_TRANSLATIONS
         used = set()
-        source_files = list(ROOT.glob('*.py')) + list((ROOT / 'views').glob('*.py'))
+        source_files = (
+            list(ROOT.glob('*.py'))
+            + list((ROOT / 'views').glob('*.py'))
+            + list((ROOT / 'reports').glob('*.py'))
+        )
         for source_file in source_files:
             tree = ast.parse(source_file.read_text(encoding='utf-8'))
             for node in ast.walk(tree):

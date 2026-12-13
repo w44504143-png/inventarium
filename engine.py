@@ -386,8 +386,8 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
         return datetime.datetime.now().strftime("%Y-%m-%d")
 
     def get_today(self) -> str:
-        """Return current date as DD-MM-YYYY (display format)."""
-        return datetime.datetime.now().strftime("%d-%m-%Y")
+        """Return current date in the application-wide ISO display format."""
+        return datetime.datetime.now().strftime("%Y-%m-%d")
 
     def get_icon(self) -> str:
         """Return embedded application icon as base64 PNG."""

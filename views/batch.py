@@ -132,7 +132,7 @@ class UI(ChildView):
             if existing:
                 messagebox.showerror(
                     self.engine.app_title,
-                    _("Batch '{}' with expiration {} already exists!").format(lot_name, exp_date.strftime('%d-%m-%Y')),
+                    _("Batch '{}' with expiration {} already exists!").format(lot_name, exp_date.strftime('%Y-%m-%d')),
                     parent=self
                 )
                 return
@@ -146,7 +146,7 @@ class UI(ChildView):
                 if existing_exp:
                     try:
                         existing_date = datetime.datetime.strptime(existing_exp, "%Y-%m-%d").date()
-                        existing_fmt = existing_date.strftime('%d-%m-%Y')
+                        existing_fmt = existing_date.strftime('%Y-%m-%d')
                     except ValueError:
                         existing_fmt = existing_exp
                 else:
@@ -155,7 +155,7 @@ class UI(ChildView):
                 if not messagebox.askyesno(
                     self.engine.app_title,
                     _("Batch '{}' already exists with expiration {}.\nInsert anyway with expiration {}?").format(
-                        lot_name, existing_fmt, exp_date.strftime('%d-%m-%Y')),
+                        lot_name, existing_fmt, exp_date.strftime('%Y-%m-%d')),
                     parent=self
                 ):
                     return

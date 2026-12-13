@@ -11,6 +11,7 @@ License: GNU GPL v3
 Version: I (SQLite Edition)
 """
 from reports.rpt_format import Format
+from i18n import _
 
 
 # Query to get batches for a package
@@ -47,11 +48,7 @@ class Report(Format):
         self.category = category
 
     def format_expiration(self, exp):
-        """Convert yyyy-mm-dd to dd-mm-yyyy."""
-        if exp and '-' in exp:
-            parts = exp.split('-')
-            if len(parts) == 3:
-                return f"{parts[2]}-{parts[1]}-{parts[0]}"
+        """Keep dates in the application-wide YYYY-MM-DD format."""
         return exp or ""
 
     def get_status_marker(self, days):
@@ -67,23 +64,23 @@ class Report(Format):
     def create_doc(self):
         """Build the text document."""
         # Category header
-        self.add_line(f"Categoria: {self.category}")
+        self.add_line(f"{_('Category:')} {self.category}")
         self.add_separator("=")
         self.add_line()
 
         # Legend
-        self.add_line("Legenda: ! = SCADUTO   * = In scadenza (< 30 gg)")
+        self.add_line(_('Legend: ! = EXPIRED   * = Expiring (< 30 days)'))
         self.add_separator("-")
         self.add_line()
 
         # Products with batches
         for row in self.rs:
             # Product info
-            self.add_line(f"Prodotto:       {row['product_name'] or '-'}")
-            self.add_line(f"Cod.Fornitore:  {row['supplier_code'] or '-'}")
-            self.add_line(f"Fornitore:      {row['supplier'] or '-'}")
-            self.add_line(f"Confezionamento:{row['packaging'] or '-'}")
-            self.add_line(f"Giacenza:       {row['in_stock'] or 0}")
+            self.add_line(f"{_('Product:')}       {row['product_name'] or '-'}")
+            self.add_line(f"{_('Supplier code:')} {row['supplier_code'] or '-'}")
+            self.add_line(f"{_('Supplier:')}      {row['supplier'] or '-'}")
+            self.add_line(f"{_('Packaging:')}     {row['packaging'] or '-'}")
+            self.add_line(f"{_('In stock:')}      {row['in_stock'] or 0}")
             self.add_line()
 
             # Get batches for this package
@@ -92,7 +89,7 @@ class Report(Format):
             if batches:
                 # Batch table header
                 self.add_table_row(
-                    ["", "Lotto", "Giorni", "Scadenza", "Etichetta"],
+                    ["", _('Batch'), _('Days'), _('Expiration'), _('Label')],
                     [1, 20, -6, 12, -10]
                 )
                 self.add_line("-" * 52)
@@ -113,6 +110,6 @@ class Report(Format):
 
         # Footer
         self.add_line()
-        self.add_line(f"Totale prodotti: {len(self.rs)}")
+        self.add_line(f"{_('Total products')}: {len(self.rs)}")
 
         self.build_document()

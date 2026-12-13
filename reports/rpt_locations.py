@@ -11,6 +11,7 @@ License: GNU GPL v3
 Version: I (SQLite Edition)
 """
 from reports.rpt_format import Format
+from i18n import _
 
 
 class Report(Format):
@@ -37,7 +38,7 @@ class Report(Format):
         """Build the text document."""
         # Location header
         self.add_separator("*")
-        self.add_line(f"UBICAZIONE: {self.location_name}")
+        self.add_line(f"{_('Location:')} {self.location_name}")
         self.add_separator("*")
         self.add_line()
 
@@ -50,7 +51,7 @@ class Report(Format):
 
     def _create_inventory_report(self):
         """Create inventory report grouped by shelf."""
-        self.add_line("INVENTARIO")
+        self.add_line(_('Inventory'))
         self.add_separator("-")
         self.add_line()
 
@@ -74,12 +75,12 @@ class Report(Format):
             rows = shelves[shelf]
             
             # Shelf header
-            self.add_line(f"--- RIPIANO {shelf} ---")
+            self.add_line(f"--- {_('Shelf')} {shelf} ---")
             self.add_line()
             
             # Table header
             self.add_table_row(
-                ["Prodotto", "Cod.Fornitore", "Confez.", "Giac."],
+                [_('Product'), _('Supplier code'), _('Packaging'), _('In stock')],
                 [35, 15, 18, -5]
             )
             self.add_line("-" * 75)
@@ -101,27 +102,30 @@ class Report(Format):
 
             # Shelf subtotal
             self.add_line()
-            self.add_line(f"Subtotale ripiano {shelf}: {len(rows)} prodotti, {shelf_stock} pezzi")
+            self.add_line(
+                f"{_('Shelf subtotal')} {shelf}: {len(rows)} {_('products')}, "
+                f"{shelf_stock} {_('pieces')}"
+            )
             self.add_line()
             total_stock += shelf_stock
 
         # Footer
         self.add_separator("=")
-        self.add_line(f"Totale prodotti: {len(self.rs)}")
-        self.add_line(f"Totale giacenza: {total_stock}")
+        self.add_line(f"{_('Total products')}: {len(self.rs)}")
+        self.add_line(f"{_('Total in stock')}: {total_stock}")
         self.add_line()
-        self.add_line("Firma verifica: _______________________")
+        self.add_line(f"{_('Verification signature')}: _______________________")
 
     def _create_posting_report(self):
         """Create product list for posting on location."""
-        self.add_line("ELENCO PRODOTTI")
-        self.add_line("(Da affiggere in loco)")
+        self.add_line(_('Product List'))
+        self.add_line(_('For posting at the location'))
         self.add_separator("-")
         self.add_line()
 
         # Table header with shelf column
         self.add_table_row(
-            ["Prodotto", "Cod.Fornitore", "Confez.", "Rip."],
+            [_('Product'), _('Supplier code'), _('Packaging'), _('Shelf')],
             [32, 15, 18, -6]
         )
         self.add_line("-" * 75)
@@ -150,13 +154,13 @@ class Report(Format):
         # Footer
         self.add_line()
         self.add_separator("=")
-        self.add_line(f"Totale prodotti: {len(self.rs)}")
+        self.add_line(f"{_('Total products')}: {len(self.rs)}")
         self.add_line()
-        self.add_line(f"Data aggiornamento: {self.today.strftime('%d-%m-%Y')}")
+        self.add_line(f"{_('Updated:')} {self.today.strftime('%Y-%m-%d')}")
         self.add_line()
 
         manager = self.engine.get_setting("lab_manager", "")
         if manager:
-            self.add_line(f"Il Responsabile: {manager}")
+            self.add_line(f"{_('Manager:')} {manager}")
         else:
-            self.add_line("Il Responsabile: _______________________")
+            self.add_line(f"{_('Manager:')} _______________________")

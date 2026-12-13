@@ -18,6 +18,8 @@ import tempfile
 import subprocess
 import platform
 
+from i18n import _
+
 
 class Format:
     """Base class for text report generation."""
@@ -52,7 +54,7 @@ class Format:
             self.lines.append(self.center_text(room))
 
         self.lines.append("=" * self.width)
-        self.lines.append(self.center_text(f"Data: {self.today.strftime('%d-%m-%Y')}"))
+        self.lines.append(self.center_text(f"{_('Date:')} {self.today.strftime('%Y-%m-%d')}"))
         self.lines.append("")
 
     def center_text(self, text):

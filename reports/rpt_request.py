@@ -11,6 +11,7 @@ License: GNU GPL v3
 Version: I (SQLite Edition)
 """
 from reports.rpt_format import Format
+from i18n import _
 
 
 class Report(Format):
@@ -31,31 +32,27 @@ class Report(Format):
         self.items = items
 
     def format_date(self, date_str):
-        """Convert yyyy-mm-dd to dd-mm-yyyy."""
-        if date_str and '-' in date_str:
-            parts = date_str.split('-')
-            if len(parts) == 3:
-                return f"{parts[2]}-{parts[1]}-{parts[0]}"
+        """Keep dates in the application-wide YYYY-MM-DD format."""
         return date_str or ""
 
     def create_doc(self):
         """Build the text document."""
         # Request header
-        self.add_line("RICHIESTA MATERIALI")
+        self.add_line(_('Material Purchase Request'))
         self.add_separator("=")
         self.add_line()
 
-        self.add_line(f"Riferimento:  {self.request.get('reference', '-')}")
-        self.add_line(f"Data:         {self.format_date(self.request.get('issued', ''))}")
+        self.add_line(f"{_('Reference:')}  {self.request.get('reference', '-')}")
+        self.add_line(f"{_('Date:')}       {self.format_date(self.request.get('issued', ''))}")
         if self.request.get('supplier'):
-            self.add_line(f"Fornitore:    {self.request.get('supplier', '-')}")
+            self.add_line(f"{_('Supplier:')}   {self.request.get('supplier', '-')}")
         self.add_line()
         self.add_separator("-")
         self.add_line()
 
         # Items table header
         self.add_table_row(
-            ["#", "Codice", "Prodotto", "Produttore", "Q.tà"],
+            ["#", _('Code'), _('Product'), _('Manufacturer'), _('Quantity')],
             [-3, 12, 40, 15, -5]
         )
         self.add_separator("-")
@@ -78,12 +75,12 @@ class Report(Format):
         # Footer
         self.add_separator("=")
         self.add_line()
-        self.add_line(f"Totale articoli: {len(self.items)}")
+        self.add_line(f"{_('Total items')}: {len(self.items)}")
         #self.add_line(f"Totale quantità: {total_qty}")
         self.add_line()
 
         if self.request.get('note'):
-            self.add_line("Note:")
+            self.add_line(_('Note:'))
             self.add_line(self.request.get('note', ''))
             self.add_line()
 
@@ -91,7 +88,7 @@ class Report(Format):
         self.add_line()
         
         manager = self.engine.get_setting("lab_manager", "")
-        self.add_line("Il Responsabile")
+        self.add_line(_('Manager'))
         self.add_line()
         if manager:
             self.add_line(manager)

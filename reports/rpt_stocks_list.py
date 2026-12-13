@@ -11,6 +11,7 @@ License: GNU GPL v3
 Version: I (SQLite Edition)
 """
 from reports.rpt_format import Format
+from i18n import _
 
 
 class Report(Format):
@@ -33,14 +34,14 @@ class Report(Format):
     def create_doc(self):
         """Build the text document."""
         # Category header
-        self.add_line(f"Categoria: {self.category}")
-        self.add_line("Tipo: Lista compatta per inventario")
+        self.add_line(f"{_('Category:')} {self.category}")
+        self.add_line(f"{_('Type:')} {_('Compact inventory list')}")
         self.add_separator("=")
         self.add_line()
 
         # Table header
         self.add_table_row(
-            ["Prodotto", "Cod.Fornitore", "Fornitore", "Giac.", "Verif."],
+            [_('Product'), _('Supplier code'), _('Supplier'), _('In stock'), _('Checked')],
             [30, 15, 18, -5, -8]
         )
         self.add_separator("-")
@@ -64,9 +65,9 @@ class Report(Format):
         total_stock = sum(row['in_stock'] or 0 for row in self.rs)
 
         self.add_line()
-        self.add_line(f"Totale prodotti: {total_products}")
-        self.add_line(f"Totale giacenza: {total_stock}")
+        self.add_line(f"{_('Total products')}: {total_products}")
+        self.add_line(f"{_('Total in stock')}: {total_stock}")
         self.add_line()
-        self.add_line("Firma verifica: _______________________")
+        self.add_line(f"{_('Verification signature')}: _______________________")
 
         self.build_document()

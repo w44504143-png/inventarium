@@ -118,13 +118,13 @@ class UI(ParentView):
             for idx, row in enumerate(rs):
                 self.dict_items[idx] = row["memo_id"]
 
-                # Format date (DD/MM/YYYY) and calculate age
+                # Keep the application-wide YYYY-MM-DD display format.
                 date_str = ""
                 days_old = 0
                 if row["created_at"]:
                     parts = row["created_at"][:10].split("-")
                     if len(parts) == 3:
-                        date_str = f"{parts[2]}/{parts[1]}/{parts[0]}"
+                        date_str = f"{parts[0]}-{parts[1]}-{parts[2]}"
                         memo_date = datetime(int(parts[0]), int(parts[1]), int(parts[2])).date()
                         days_old = (today - memo_date).days
 
