@@ -81,8 +81,8 @@ class Main(tk.Toplevel):
         self.content_frame.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
 
     def init_toolbar(self):
-        """Create the document-specified left text navigation."""
-        navigation = ttk.Frame(self.content_frame, style="Sidebar.TFrame", padding=(10, 10), width=238)
+        """Create a compact navigation with only the most-used functions."""
+        navigation = ttk.Frame(self.content_frame, style="Sidebar.TFrame", padding=(10, 10), width=205)
         navigation.pack(side=tk.LEFT, fill=tk.Y)
         navigation.pack_propagate(False)
 
@@ -91,13 +91,6 @@ class Main(tk.Toplevel):
             text=_("Function Navigation"),
             style="SidebarTitle.TLabel",
         ).pack(fill=tk.X, pady=(0, 8))
-        ttk.Button(
-            navigation,
-            text=_("Exit"),
-            command=self.on_window_close,
-            style="Exit.TButton",
-        ).pack(fill=tk.X, pady=(0, 8))
-
         groups = (
             (_("Inventory Operations"), (
                 (_("Stock Query"), self.on_warehouse),
@@ -109,16 +102,8 @@ class Main(tk.Toplevel):
                 (_("Delivery Registration"), self.on_deliveries),
                 (_("Inventory Decision Assistant"), self.on_decision_assistant),
             )),
-            (_("Master Data"), (
-                (_("Products"), self.on_products),
-                (_("Suppliers"), self.on_suppliers),
-                (_("Categories"), self.on_categories),
-                (_("Locations"), self.on_locations),
-            )),
             (_("Statistics"), (
                 (_("Dashboard"), self.on_stats_dashboard),
-                (_("Consumption"), self.on_stats_consumption),
-                (_("Rotation"), self.on_stats_rotation),
             )),
         )
 
@@ -136,9 +121,15 @@ class Main(tk.Toplevel):
                     style="Nav.TButton",
                 ).pack(fill=tk.X, pady=1)
 
-        ttk.Separator(navigation, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=8)
+        ttk.Button(
+            navigation,
+            text=_("Exit"),
+            command=self.on_window_close,
+            style="Exit.TButton",
+        ).pack(side=tk.BOTTOM, fill=tk.X, pady=(6, 0))
         ttk.Button(navigation, text=_("Settings"), command=self.on_settings,
-                   style="Nav.TButton").pack(fill=tk.X, pady=1)
+                   style="Nav.TButton").pack(side=tk.BOTTOM, fill=tk.X, pady=1)
+        ttk.Separator(navigation, orient=tk.HORIZONTAL).pack(side=tk.BOTTOM, fill=tk.X, pady=6)
 
     def init_workspace(self):
         """Create the single-window tab workspace for primary pages."""
@@ -146,12 +137,11 @@ class Main(tk.Toplevel):
         workspace_area = ttk.Frame(self.content_frame, style="Content.TFrame")
         workspace_area.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(4, 0))
 
-        page_bar = ttk.Frame(workspace_area, style="Content.TFrame", padding=(8, 6))
+        page_bar = ttk.Frame(workspace_area, style="Content.TFrame", padding=(6, 4))
         page_bar.pack(side=tk.TOP, fill=tk.X)
-        ttk.Label(page_bar, text=_("Workspace"), style="Body.TLabel").pack(side=tk.LEFT)
         ttk.Button(
             page_bar,
-            text=_("Close current page"),
+            text=_("Close page"),
             command=self.close_current_workspace_page,
             style="Secondary.TButton",
         ).pack(side=tk.RIGHT)

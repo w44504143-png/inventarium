@@ -147,10 +147,14 @@ class Tools:
                   foreground=[("active", self.NAVY)])
         style.configure("Success.TButton", background=self.GREEN, foreground=self.WHITE,
                         font=("Microsoft YaHei UI", 10, "bold"), padding=(10, 6))
-        style.map("Success.TButton", background=[("active", "#5E963C"), ("disabled", "#CBD5E1")])
+        style.map("Success.TButton",
+                  background=[("active", "#5E963C"), ("disabled", "#CBD5E1")],
+                  foreground=[("disabled", "#475569")])
         style.configure("Warning.TButton", background=self.ORANGE, foreground=self.WHITE,
                         font=("Microsoft YaHei UI", 10, "bold"), padding=(10, 6))
-        style.map("Warning.TButton", background=[("active", "#D96C25"), ("disabled", "#CBD5E1")])
+        style.map("Warning.TButton",
+                  background=[("active", "#D96C25"), ("disabled", "#CBD5E1")],
+                  foreground=[("disabled", "#475569")])
         style.configure("Secondary.TButton", background="#D9D9D9", foreground=self.TEXT,
                         font=font, padding=(10, 6))
         style.map("Secondary.TButton", background=[("active", "#C7C7C7")])
