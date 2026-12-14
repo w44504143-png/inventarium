@@ -130,6 +130,7 @@ class Tools:
                         background=bg_color,
                         padding=4,
                         font=font)
+        self._install_checkmark_indicator(style)
 
         style.configure("App.TCombobox",
                         font="TkFixedFont")
@@ -168,6 +169,52 @@ class Tools:
         style.map("TNotebook.Tab",
                   background=[("selected", self.WHITE), ("active", self.LIGHT_BLUE)],
                   foreground=[("selected", self.NAVY)])
+
+    def _install_checkmark_indicator(self, style: ttk.Style) -> None:
+        """Use a conventional tick instead of clam's cross indicator."""
+        unchecked = tk.PhotoImage(width=18, height=18)
+        checked = tk.PhotoImage(width=18, height=18)
+
+        for image in (unchecked, checked):
+            image.put(self.WHITE, to=(0, 0, 18, 18))
+            image.put(self.MUTED, to=(1, 1, 17, 2))
+            image.put(self.MUTED, to=(1, 16, 17, 17))
+            image.put(self.MUTED, to=(1, 1, 2, 17))
+            image.put(self.MUTED, to=(16, 1, 17, 17))
+
+        checked.put(self.BLUE, to=(2, 2, 16, 16))
+        # Draw a two-pixel white check mark: (4,9) -> (8,13) -> (14,5).
+        tick_pixels = (
+            (4, 9), (5, 10), (6, 11), (7, 12), (8, 13),
+            (8, 12), (9, 11), (10, 10), (11, 9), (12, 8), (13, 7), (14, 6),
+        )
+        for x, y in tick_pixels:
+            checked.put(self.WHITE, to=(x, y, x + 2, y + 2))
+
+        # Keep references for the lifetime of the Engine/style.
+        self._checkbox_images = (unchecked, checked)
+        try:
+            style.element_create(
+                "Course.Checkbutton.indicator", "image", unchecked,
+                ("selected", checked),
+            )
+        except tk.TclError:
+            pass
+
+        layout = [
+            ("Checkbutton.padding", {
+                "sticky": "nswe",
+                "children": [
+                    ("Course.Checkbutton.indicator", {"side": "left", "sticky": ""}),
+                    ("Checkbutton.focus", {
+                        "side": "left", "sticky": "w",
+                        "children": [("Checkbutton.label", {"sticky": "nswe"})],
+                    }),
+                ],
+            }),
+        ]
+        style.layout("App.TCheckbutton", layout)
+        style.layout("TCheckbutton", layout)
 
     def create_button(self, parent, text: str, command, width: int = 10,
                        underline: int = 0, **kwargs) -> ttk.Button:
