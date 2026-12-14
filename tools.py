@@ -89,9 +89,9 @@ class Tools:
         style.configure("StatusBar.TLabel",
                         background=self.NAVY,
                         foreground=self.WHITE,
-                        padding=2,
+                        padding=(6, 4),
                         relief=tk.SUNKEN,
-                        font=font)
+                        font=("Microsoft YaHei UI", 11, "bold"))
 
         # Application widget styles
         style.configure("App.TLabel",

@@ -190,7 +190,9 @@ class Main(tk.Toplevel):
 
     def init_menu(self):
         """Initialize menu bar."""
-        menubar = tk.Menu(self, bd=1)
+        menu_font = ("Microsoft YaHei UI", 11)
+        self.option_add("*Menu.font", menu_font)
+        menubar = tk.Menu(self, bd=1, font=menu_font)
 
         # File menu
         m_file = tk.Menu(menubar, tearoff=0)
