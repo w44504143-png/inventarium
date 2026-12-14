@@ -197,11 +197,11 @@ class Main(tk.Toplevel):
                             highlightthickness=0, bd=0)
         menu_bar.pack(side=tk.TOP, fill=tk.X, before=self.content_frame)
 
-        def add_top_menu(label, underline=-1):
+        def add_top_menu(label):
             button = tk.Menubutton(
                 menu_bar,
                 text=label,
-                underline=underline,
+                underline=999,
                 font=top_menu_font,
                 background=self.engine.WHITE,
                 foreground=self.engine.TEXT,
