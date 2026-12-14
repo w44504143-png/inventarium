@@ -36,6 +36,17 @@ class UI(ParentView):
         f0 = ttk.Frame(self, padding=10)
         f0.pack(fill=tk.BOTH, expand=1)
 
+        # Reserve the action bar before the expanding result tables so it
+        # remains visible even in the normal 1180x760 window.
+        bf = ttk.Frame(f0)
+        bf.pack(side=tk.BOTTOM, fill=tk.X, pady=(10, 0))
+        self.engine.create_button(
+            bf, _("Export CSV"), self.export_csv, width=12
+        ).pack(side=tk.LEFT, padx=5)
+        self.engine.create_button(
+            bf, _("Close"), self.on_cancel, width=12
+        ).pack(side=tk.RIGHT, padx=5)
+
         # Filters frame
         filters = ttk.LabelFrame(f0, text=_("Analysis Period"), style="App.TLabelframe")
         filters.pack(fill=tk.X, pady=(0, 10))
@@ -109,14 +120,6 @@ class UI(ParentView):
         self.tree_stock.column("max_days", width=100, anchor=tk.E)
 
         self.tree_stock.pack(fill=tk.BOTH, expand=1, pady=5)
-
-        # Buttons
-        bf = ttk.Frame(f0)
-        bf.pack(fill=tk.X, pady=(10, 0))
-
-        self.engine.create_button(bf, _("Export CSV"), self.export_csv, width=12).pack(side=tk.LEFT, padx=5)
-
-        self.engine.create_button(bf, _("Close"), self.on_cancel, width=12).pack(side=tk.RIGHT, padx=5)
 
     def on_open(self):
         """Initialize and show the window."""
