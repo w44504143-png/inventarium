@@ -392,12 +392,8 @@ class UI(ParentView):
         self.update_counts()
 
     def format_date(self, date_str):
-        """Convert yyyy-mm-dd to dd-mm-yyyy."""
-        if date_str and '-' in date_str:
-            parts = date_str.split('-')
-            if len(parts) == 3:
-                return f"{parts[2]}-{parts[1]}-{parts[0]}"
-        return date_str or ""
+        """Keep dates in the application-wide YYYY-MM-DD format."""
+        return str(date_str)[:10] if date_str else ""
 
     def load_batches(self, package_id):
         """Load batches for selected package."""

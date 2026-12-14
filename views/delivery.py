@@ -93,7 +93,7 @@ class UI(ParentView):
         self.treeRequests.heading("date", text=_("Date"), anchor=tk.CENTER)
 
         self.treeRequests.column("pending", width=40, minwidth=30, anchor=tk.CENTER, stretch=False)
-        self.treeRequests.heading("pending", text="P.", anchor=tk.CENTER)
+        self.treeRequests.heading("pending", text=_("Pending"), anchor=tk.CENTER)
 
         sb = ttk.Scrollbar(w, orient=tk.VERTICAL, command=self.treeRequests.yview)
         self.treeRequests.configure(yscrollcommand=sb.set)
@@ -116,10 +116,10 @@ class UI(ParentView):
         self.treeItems.heading("product", text=_("Product"), anchor=tk.W)
 
         self.treeItems.column("ordered", width=40, minwidth=30, anchor=tk.CENTER, stretch=False)
-        self.treeItems.heading("ordered", text="O.", anchor=tk.CENTER)
+        self.treeItems.heading("ordered", text=_("Ordered"), anchor=tk.CENTER)
 
         self.treeItems.column("delivered", width=40, minwidth=30, anchor=tk.CENTER, stretch=False)
-        self.treeItems.heading("delivered", text="E.", anchor=tk.CENTER)
+        self.treeItems.heading("delivered", text=_("Delivered"), anchor=tk.CENTER)
 
         sb = ttk.Scrollbar(self.lbfItems, orient=tk.VERTICAL, command=self.treeItems.yview)
         self.treeItems.configure(yscrollcommand=sb.set)
@@ -327,15 +327,7 @@ class UI(ParentView):
 
                 ref = row["reference"] or ""
                 issued_raw = row["issued"] or ""
-                # Convert from yyyy-mm-dd to dd-mm-yyyy
-                if issued_raw and "-" in issued_raw:
-                    parts = issued_raw.split("-")
-                    if len(parts) == 3:
-                        issued = f"{parts[2]}-{parts[1]}-{parts[0]}"
-                    else:
-                        issued = issued_raw[:10]
-                else:
-                    issued = issued_raw[:10]
+                issued = str(issued_raw)[:10]
 
                 self.treeRequests.insert(
                     "", tk.END,

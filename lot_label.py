@@ -143,11 +143,7 @@ class LotLabel:
         shelf = data.get("shelf", "")
         font_size = data.get("label_font_size") or 36  # Default 36
 
-        # Format expiration date
-        if expiration and "-" in str(expiration):
-            parts = str(expiration).split("-")
-            if len(parts) == 3:
-                expiration = f"{parts[2]}/{parts[1]}/{parts[0]}"
+        expiration = str(expiration)[:10] if expiration else ""
 
         # Create label image
         image = self._create_label_image(

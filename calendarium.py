@@ -29,7 +29,7 @@ from i18n import _
 
 
 class Calendarium(tk.LabelFrame):
-    """Composite date widget using three Spinboxes (day, month, year)."""
+    """Composite date widget displayed in ISO order: year, month, day."""
 
     def __init__(
         self,
@@ -73,21 +73,17 @@ class Calendarium(tk.LabelFrame):
     def _build_ui(self):
         lf_kwargs = {"bg": getattr(self, "_base_bg_color", None)}
 
-        # Day
-        day_frame = tk.LabelFrame(self, text=_("Day"), **lf_kwargs)
-        day_spin = tk.Spinbox(
-            day_frame,
-            width=2,
-            from_=1,
-            to=31,
-            fg="blue",
-            textvariable=self.day,
-            validate="key",
-            validatecommand=self._vcmd,
+        # Keep the visual order consistent with the stored/displayed
+        # application format: YYYY-MM-DD.
+        year_frame = tk.LabelFrame(self, text=_("Year"), **lf_kwargs)
+        year_spin = tk.Spinbox(
+            year_frame, width=5, fg="blue", from_=self._year_from,
+            to=self._year_to, textvariable=self.year,
+            validate="key", validatecommand=self._vcmd,
         )
-        day_frame.pack(side=tk.LEFT, fill=tk.X, padx=2)
-        day_spin.pack(padx=2, pady=2)
-        self._spinboxes["day"] = day_spin
+        year_frame.pack(side=tk.LEFT, fill=tk.X, padx=2)
+        year_spin.pack(padx=2, pady=2)
+        self._spinboxes["year"] = year_spin
 
         # Month
         month_frame = tk.LabelFrame(self, text=_("Month"), **lf_kwargs)
@@ -105,21 +101,14 @@ class Calendarium(tk.LabelFrame):
         month_spin.pack(padx=2, pady=2)
         self._spinboxes["month"] = month_spin
 
-        # Year
-        year_frame = tk.LabelFrame(self, text=_("Year"), **lf_kwargs)
-        year_spin = tk.Spinbox(
-            year_frame,
-            width=5,
-            fg="blue",
-            from_=self._year_from,
-            to=self._year_to,
-            textvariable=self.year,
-            validate="key",
-            validatecommand=self._vcmd,
+        day_frame = tk.LabelFrame(self, text=_("Day"), **lf_kwargs)
+        day_spin = tk.Spinbox(
+            day_frame, width=2, from_=1, to=31, fg="blue",
+            textvariable=self.day, validate="key", validatecommand=self._vcmd,
         )
-        year_frame.pack(side=tk.LEFT, fill=tk.X, padx=2)
-        year_spin.pack(padx=2, pady=2)
-        self._spinboxes["year"] = year_spin
+        day_frame.pack(side=tk.LEFT, fill=tk.X, padx=2)
+        day_spin.pack(padx=2, pady=2)
+        self._spinboxes["day"] = day_spin
 
     # -------------------------- Background --------------------------
     def _set_label_frame_background(self, base_bg_color=None):

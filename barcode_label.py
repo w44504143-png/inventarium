@@ -153,11 +153,7 @@ class BarcodeLabel:
         conservation = data.get("conservation", "")
         in_the_dark = data.get("in_the_dark", 0)
 
-        # Format expiration date
-        if expiration and "-" in expiration:
-            parts = expiration.split("-")
-            if len(parts) == 3:
-                expiration = f"{parts[2]}/{parts[1]}/{parts[0]}"
+        expiration = str(expiration)[:10] if expiration else ""
 
         # Get lab name for footer
         lab_name = self.engine.get_setting("lab_name", "")

@@ -58,7 +58,7 @@ class UI(ParentView):
             self.txLicense.insert("1.0", msg)
             self.txLicense.config(state=tk.DISABLED)
 
-        self.title("License - GNU GPL v3")
+        self.title(_("License") + " - GNU GPL v3")
 
     def on_cancel(self, _evt=None):
         """Close the window."""

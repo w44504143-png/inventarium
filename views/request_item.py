@@ -279,12 +279,7 @@ class UI(ChildView):
 
         if rs:
             for row in rs:
-                # Format date (YYYY-MM-DD to DD-MM-YYYY)
-                issued = row["issued"] or ""
-                if issued and "-" in issued:
-                    parts = issued.split("-")
-                    if len(parts) == 3:
-                        issued = f"{parts[2]}-{parts[1]}-{parts[0]}"
+                issued = str(row["issued"] or "")[:10]
 
                 ordered = row["ordered"] or 0
                 delivered = row["delivered"] or 0

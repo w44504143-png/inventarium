@@ -231,12 +231,7 @@ class UI(ParentView):
                 request_id = row["request_id"]
                 self.dict_requests[request_id] = row
 
-                # Format date
-                issued = row["issued"] or ""
-                if issued and "-" in issued:
-                    parts = issued.split("-")
-                    if len(parts) == 3:
-                        issued = f"{parts[2]}-{parts[1]}-{parts[0]}"
+                issued = str(row["issued"] or "")[:10]
 
                 ref = row["reference"] or ""
                 count = row["items_count"]

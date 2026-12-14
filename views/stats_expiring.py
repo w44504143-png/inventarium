@@ -224,12 +224,7 @@ class UI(ParentView):
                 else:
                     tag = ""
 
-                # Format expiration date
-                exp = row["expiration"] or ""
-                if exp and "-" in exp:
-                    parts = exp.split("-")
-                    if len(parts) == 3:
-                        exp = f"{parts[2]}-{parts[1]}-{parts[0]}"
+                exp = str(row["expiration"] or "")[:10]
 
                 self.tree_expired.insert("", tk.END, values=(
                     row["product"],

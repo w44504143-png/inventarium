@@ -31,7 +31,7 @@ class AIAdviceClient:
           'candidates':[{'candidate_id':c['candidate_id'],'product_name':c['product_name'],'commercial_name':c.get('commercial_name'),
             'packaging':c['packaging'],'available':c['available'],'in_transit':c['in_transit'],'shortage':c['shortage'],
             'location':c['location'],'batches':c.get('batches'),'status':c['status']} for c in result['candidates']]}
-        instructions=("Explain laboratory inventory decision-support results. Never change numeric values. Do not give chemical safety, "
+        instructions=("Respond in Simplified Chinese. Explain laboratory inventory decision-support results. Never change numeric values. Do not give chemical safety, "
           "experimental procedure, purchasing approval, or inventory-write instructions. Return JSON only with summary (string), "
           "clarifying_questions (array, maximum 3), candidate_explanations (array of candidate_id/explanation objects), and limitations (array).")
         body={'model':self.model,'instructions':instructions,'input':json.dumps(safe,ensure_ascii=False)}
@@ -46,7 +46,7 @@ class AIAdviceClient:
         if not self.configured: raise AIAdviceError('OPENAI_API_KEY is not configured')
         allowed={int(x['package_id']) for x in catalog}
         safe_catalog=[{k:x.get(k) for k in ('package_id','product_name','commercial_name','packaging','supplier_code','supplier')} for x in catalog]
-        instructions=("Match the inventory request to catalog entries. Distinguish concentration, specification and packaging; do not silently merge ambiguity. "
+        instructions=("Respond in Simplified Chinese. Match the inventory request to catalog entries. Distinguish concentration, specification and packaging; do not silently merge ambiguity. "
           "Return JSON only: package_ids (array of integer IDs, maximum 5), reasons (object keyed by ID), clarifying_questions (array, maximum 3). "
           "Use only IDs present in the catalog. Return an empty array when there is no defensible match.")
         body={'model':self.model,'instructions':instructions,'input':json.dumps({'request':request,'catalog':safe_catalog},ensure_ascii=False)}

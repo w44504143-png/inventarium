@@ -16,7 +16,7 @@ class UI(ParentView):
             return
         self.title(_('Inventory Decision Assistant'))
         self.query=tk.StringVar(); self.specification=tk.StringVar(); self.quantity=tk.DoubleVar(value=1)
-        self.unit=tk.StringVar(value='labels'); self.notes=tk.StringVar(); self.planned=tk.StringVar(value=datetime.date.today().isoformat())
+        self.unit=tk.StringVar(value='标签'); self.notes=tk.StringVar(); self.planned=tk.StringVar(value=datetime.date.today().isoformat())
         self.status=tk.StringVar(value=_('Enter a material and calculate. AI explanation is optional; rules remain available offline.'))
         self.result=None; self.candidates={}
         self.use_ai=tk.BooleanVar(value=True)
@@ -41,7 +41,7 @@ class UI(ParentView):
         ttk.Label(form,text=_('Required quantity')).grid(row=4,column=0,sticky='w',pady=(8,2))
         qty=ttk.Frame(form); qty.grid(row=5,column=0,sticky='ew',pady=(0,4)); qty.columnconfigure(0,weight=1)
         ttk.Entry(qty,textvariable=self.quantity,width=12).grid(row=0,column=0,sticky='ew')
-        ttk.Combobox(qty,textvariable=self.unit,values=('labels','件','个','mL','L','g','kg'),width=8,state='readonly').grid(row=0,column=1,padx=(6,0))
+        ttk.Combobox(qty,textvariable=self.unit,values=('标签','件','个','毫升','升','克','千克'),width=8,state='readonly').grid(row=0,column=1,padx=(6,0))
         field(_('Planned date (YYYY-MM-DD)'),self.planned,6,16)
         field(_('Purpose / notes'),self.notes,8)
         ttk.Checkbutton(form,text=_('Use AI explanation when configured'),variable=self.use_ai,style='App.TCheckbutton').grid(row=10,column=0,sticky='w',pady=(10,6))
@@ -75,7 +75,7 @@ class UI(ParentView):
                 self.status.set(_('AI is matching the request to the verified catalog...'))
                 threading.Thread(target=self._load_match,args=(req,catalog,client),daemon=True).start(); return
             self._calculate_rules(req,None,None)
-        except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),str(exc),parent=self)
+        except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),_(str(exc)),parent=self)
     def _load_match(self,req,catalog,client):
         try: outcome=(client.match_candidates(req.__dict__,catalog),None)
         except AIAdviceError as exc: outcome=(None,str(exc))
@@ -102,7 +102,7 @@ class UI(ParentView):
                 self.status.set(self.status.get()+' '+_('Requesting optional AI explanation...'))
                 snapshot=self.result
                 threading.Thread(target=self._load_ai,args=(snapshot,),daemon=True).start()
-        except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),str(exc),parent=self)
+        except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),_(str(exc)),parent=self)
     def _load_ai(self,result):
         client=AIAdviceClient()
         try:
@@ -137,14 +137,14 @@ class UI(ParentView):
             c=self.candidates[selected[0]]
             self.status.set(_('Suggestion confirmed without business write').format(product=c['product_name']))
             self.stock_button.config(state=tk.NORMAL); self.draft_button.config(state=tk.NORMAL if c.get('shortage') else tk.DISABLED)
-        except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),str(exc),parent=self)
+        except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),_(str(exc)),parent=self)
 
     def abandon(self):
         if not self.result: return
         try:
             DecisionService(self.engine.con).abandon(self.result['session_id'])
             self.status.set(_('Suggestion abandoned. No business record was changed.'))
-        except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),str(exc),parent=self)
+        except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),_(str(exc)),parent=self)
 
     def open_stock(self):
         self.main_window.on_warehouse()

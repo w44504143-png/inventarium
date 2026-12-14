@@ -299,8 +299,8 @@ class Main(tk.Toplevel):
 
     def refresh_status_bar(self):
         """Refresh organization details immediately after settings change."""
-        company = self.engine.get_setting("company_name", "")
-        lab = self.engine.get_setting("lab_name", "")
+        company = _(self.engine.get_setting("company_name", ""))
+        lab = _(self.engine.get_setting("lab_name", ""))
         if company and lab:
             status_text = f"{company} - {lab}"
         elif company:
@@ -473,24 +473,25 @@ class Main(tk.Toplevel):
         import inventarium
         msg = (
             f"{self.engine.app_title}\n\n"
-            f"Versio: {inventarium.__version__}\n"
-            f"Dies: {inventarium.__date__}\n"
-            f"Status: {inventarium.__status__}\n\n"
-            f"Auctor: {inventarium.__author__}\n"
-            f"Epistula: {inventarium.__email__}\n\n"
-            f"Licentia: {inventarium.__license__}\n"
+            f"版本：{inventarium.__version__}\n"
+            f"发布日期：{inventarium.__date__}\n"
+            f"状态：{_(inventarium.__status__)}\n\n"
+            f"作者：{inventarium.__author__}\n"
+            f"邮箱：{inventarium.__email__}\n\n"
+            f"许可证：{inventarium.__license__}\n"
             f"{inventarium.__copyright__}"
         )
         messagebox.showinfo(self.engine.app_title, msg, parent=self)
 
     def on_python_version(self):
         """Show Python version."""
-        msg = self.engine.get_python_version()
+        import sys
+        msg = "Python 版本：" + ".".join(map(str, sys.version_info[:3]))
         messagebox.showinfo(self.engine.app_title, msg, parent=self)
 
     def on_tkinter_version(self):
         """Show Tkinter version."""
-        msg = f"Tkinter patchlevel\n{self.tk.call('info', 'patchlevel')}"
+        msg = f"Tkinter 补丁版本：\n{self.tk.call('info', 'patchlevel')}"
         messagebox.showinfo(self.engine.app_title, msg, parent=self)
 
     def on_license(self):

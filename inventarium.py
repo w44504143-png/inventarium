@@ -82,7 +82,7 @@ class App(tk.Tk):
         if not os.path.exists(db_path):
             messagebox.showerror(
                 "Inventarium",
-                f"Database non trovato:\n{db_path}"
+                f"{_('Database not found.')}\n{db_path}"
             )
             self.destroy()
             return
