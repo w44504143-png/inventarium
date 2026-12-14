@@ -189,14 +189,37 @@ class Main(tk.Toplevel):
             pass
 
     def init_menu(self):
-        """Initialize menu bar."""
+        """Initialize a custom menu bar whose typography works on Windows."""
         menu_font = ("Microsoft YaHei UI", 11)
+        top_menu_font = ("Microsoft YaHei UI", 12)
         self.option_add("*Menu.font", menu_font)
-        menubar = tk.Menu(self, bd=1, font=menu_font)
+        menu_bar = tk.Frame(self.main_frame, background=self.engine.WHITE,
+                            highlightthickness=0, bd=0)
+        menu_bar.pack(side=tk.TOP, fill=tk.X, before=self.content_frame)
+
+        def add_top_menu(label, underline=-1):
+            button = tk.Menubutton(
+                menu_bar,
+                text=label,
+                underline=underline,
+                font=top_menu_font,
+                background=self.engine.WHITE,
+                foreground=self.engine.TEXT,
+                activebackground=self.engine.LIGHT_BLUE,
+                activeforeground=self.engine.NAVY,
+                relief=tk.FLAT,
+                borderwidth=0,
+                padx=12,
+                pady=7,
+                cursor="hand2",
+            )
+            menu = tk.Menu(button, tearoff=0, font=menu_font)
+            button.configure(menu=menu)
+            button.pack(side=tk.LEFT)
+            return menu
 
         # File menu
-        m_file = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label=_("File"), underline=0, menu=m_file)
+        m_file = add_top_menu(_("File"))
         m_file.add_command(label=_("Settings"), underline=0, command=self.on_settings)
 
         # Database submenu
@@ -228,8 +251,7 @@ class Main(tk.Toplevel):
         m_file.add_command(label=_("Exit"), underline=0, command=self.on_exit)
 
         # Warehouse menu
-        m_warehouse = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label=_("Warehouse"), underline=0, menu=m_warehouse)
+        m_warehouse = add_top_menu(_("Warehouse"))
         m_warehouse.add_command(label=_("Stock"), underline=0, command=self.on_warehouse)
         m_warehouse.add_command(label=_("Print Stock"), underline=0, command=self.on_stocks)
         m_warehouse.add_command(label=_("Unload"), underline=0, command=self.on_barcode)
@@ -238,8 +260,7 @@ class Main(tk.Toplevel):
         m_warehouse.add_command(label=_("Memos"), underline=0, command=self.on_memos)
 
         # Requests menu
-        m_requests = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label=_("Requests"), underline=0, menu=m_requests)
+        m_requests = add_top_menu(_("Requests"))
         m_requests.add_command(label=_("Requests"), underline=0, command=self.on_open_requests)
         m_requests.add_separator()
         m_requests.add_command(label=_("Deliveries"), underline=0, command=self.on_deliveries)
@@ -247,8 +268,7 @@ class Main(tk.Toplevel):
         m_requests.add_command(label=_("Inventory Decision Assistant"), command=self.on_decision_assistant)
 
         # Admin menu
-        m_admin = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label=_("Master Data"), underline=0, menu=m_admin)
+        m_admin = add_top_menu(_("Master Data"))
         m_admin.add_command(label=_("Products"), underline=0, command=self.on_products)
         m_admin.add_command(label=_("Suppliers"), underline=0, command=self.on_suppliers)
         m_admin.add_command(label=_("Categories"), underline=0, command=self.on_categories)
@@ -257,8 +277,7 @@ class Main(tk.Toplevel):
         m_admin.add_command(label=_("Funding Sources"), underline=0, command=self.on_funding_sources)
 
         # Purchases menu
-        m_purchases = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label=_("Purchases"), underline=0, menu=m_purchases)
+        m_purchases = add_top_menu(_("Purchases"))
         m_purchases.add_command(label=_("Deliberations"), underline=0, command=self.on_deliberations)
         m_purchases.add_command(label=_("Price List"), underline=0, command=self.on_prices)
         m_purchases.add_separator()
@@ -267,8 +286,7 @@ class Main(tk.Toplevel):
         m_purchases.add_command(label=_("Fundings Report"), underline=0, command=self.on_report_fundings)
 
         # Statistics menu
-        m_stats = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label=_("Statistics"), underline=0, menu=m_stats)
+        m_stats = add_top_menu(_("Statistics"))
         m_stats.add_command(label=_("Dashboard"), underline=0, command=self.on_stats_dashboard)
         m_stats.add_separator()
         m_stats.add_command(label=_("Consumption"), underline=0, command=self.on_stats_consumption)
@@ -279,15 +297,14 @@ class Main(tk.Toplevel):
         m_stats.add_command(label=_("Expiring"), underline=0, command=self.on_stats_expiring)
 
         # Help menu
-        m_help = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="?", underline=0, menu=m_help)
+        m_help = add_top_menu("?")
         m_help.add_command(label=_("About"), underline=0, command=self.on_about)
         m_help.add_command(label=_("License"), underline=0, command=self.on_license)
         m_help.add_separator()
         m_help.add_command(label=_("Python Version"), underline=0, command=self.on_python_version)
         m_help.add_command(label=_("Tkinter Version"), underline=0, command=self.on_tkinter_version)
 
-        self.config(menu=menubar)
+        self.custom_menu_bar = menu_bar
 
     def init_status_bar(self):
         """Initialize status bar."""
