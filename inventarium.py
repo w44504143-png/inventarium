@@ -19,6 +19,7 @@ from i18n import _
 from engine import Engine
 from views.main import Main
 from views.config_dialog import ConfigDialog
+from views.login import LoginDialog
 from monitor import Monitor
 
 __author__ = "1966bc"
@@ -39,7 +40,7 @@ class App(tk.Tk):
     Initializes the database engine and opens the main window.
     """
 
-    def __init__(self):
+    def __init__(self, db_path_override=None, login_automation=None):
         super().__init__()
 
         self.withdraw()  # Hide root window
@@ -47,7 +48,7 @@ class App(tk.Tk):
         self.title("Inventarium")
 
         # Get database path from config
-        db_path = load_db_path()
+        db_path = db_path_override or load_db_path()
 
         # If no config or path not found, show config dialog
         if db_path is None or not os.path.exists(db_path):
@@ -103,6 +104,15 @@ class App(tk.Tk):
 
         self._exit_in_progress = False
         self.monitor = None
+
+        login = LoginDialog(self, self.engine.auth)
+        if login_automation is not None:
+            self.after(100, lambda: login_automation(login))
+        self.wait_window(login)
+        if login.result is None:
+            self.destroy()
+            return
+        self.engine.set_current_user(login.result)
 
         # Open main window
         main = Main(self)

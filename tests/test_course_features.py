@@ -33,9 +33,9 @@ class CourseFeaturesTest(unittest.TestCase):
         ensure_schema(self.con)
     def tearDown(self): self.con.close(); self.tmp.cleanup()
     def test_migration_is_idempotent(self):
-        self.assertEqual(ensure_schema(self.con),4); self.assertEqual(ensure_schema(self.con),4)
+        self.assertEqual(ensure_schema(self.con),5); self.assertEqual(ensure_schema(self.con),5)
         names={r[0] for r in self.con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        self.assertTrue({'inventory_events','decision_sessions','decision_candidates','decision_audits','delivery_commits','decision_business_actions'} <= names)
+        self.assertTrue({'inventory_events','decision_sessions','decision_candidates','decision_audits','delivery_commits','decision_business_actions','app_users','auth_audit'} <= names)
 
     def test_delivery_is_atomic_and_idempotent(self):
         before={t:self.con.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0] for t in ('batches','deliveries','labels','inventory_events')}

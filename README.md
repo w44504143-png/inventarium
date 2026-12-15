@@ -57,15 +57,11 @@ python -m unittest discover -s tests -v
 | ![Barcodes](screenshots/barcodes.png) | ![Deliveries](screenshots/deliveries.png) |
 | *Scan labels, view details* | *Register deliveries, create batches* |
 
-## Installation
+## Python source setup
 
 ### Development Platform
 
 Inventarium is developed and tested on **Linux Debian 12 (Bookworm)** with Python 3.11+.
-
-### Production Environment
-
-In our laboratory (Mass Spectrometry Lab, Sant'Andrea University Hospital, Rome), Inventarium runs on **4 Windows 10 workstations** as a standalone executable compiled with **Nuitka** and **Python 3.7**. The database is shared via network path on a folder called *"Spettri"* (Italian for both "spectra" and "ghosts" - fitting for a mass spec lab where inventory items occasionally... vanish 👻).
 
 ### Requirements
 
@@ -77,16 +73,6 @@ On Debian/Ubuntu, ensure you have the required packages:
 ```bash
 sudo apt install python3 python3-venv python3-tk
 ```
-
-### Quick Install (Debian/Ubuntu)
-
-Download the `.deb` package from [Releases](https://github.com/1966bc/inventarium/releases/latest) and install:
-
-```bash
-sudo apt install ./inventarium_0.1.1-1_all.deb
-```
-
-This installs Inventarium system-wide with all dependencies. Launch from the application menu (Science → Inventarium) or run `inventarium` from terminal.
 
 ### Setup from Source (Linux Debian 12)
 
@@ -144,7 +130,9 @@ pip install -r requirements.txt
 python inventarium.py
 ```
 
-**Note**: For production use, we recommend the standalone executable (see [Build Standalone Executable](#build-standalone-executable-windows)) which requires no Python installation.
+Windows users can also double-click `启动Inventarium.bat`; it checks Python and installs missing project dependencies before starting the application.
+
+On a newly created database, use `admin / Admin@123` for the first login. The application immediately requires a new password. Do not submit a database containing your real password or API key.
 
 ## Database
 
@@ -322,27 +310,6 @@ class _EngineMeta(type):
 class Engine(..., metaclass=_EngineMeta):
     ...
 ```
-
-## Build Standalone Executable (Windows)
-
-To create a standalone `.exe` that runs without Python installed:
-
-1. Install dependencies:
-```cmd
-pip install -r requirements.txt
-pip install nuitka
-```
-
-2. Run the build script:
-```cmd
-build_on_windows.cmd
-```
-
-**Requirements:**
-- Python 3.7+
-- MinGW64 (downloaded automatically by Nuitka if missing)
-
-The executable is created in `dist\inventarium.dist\`. Copy the entire folder to distribute - no Python installation needed on target machines.
 
 ## Contributing
 

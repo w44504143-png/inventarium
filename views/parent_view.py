@@ -7,6 +7,12 @@ class ParentView(ttk.Frame):
     """A primary page hosted in the main window's tab workspace."""
 
     _instance = None
+    _VIEWER_WRITE_ACTIONS = {
+        "新增", "编辑", "删除", "保存", "入库", "出库", "取消批次", "取消物资",
+        "标签入库", "批次标签", "注销批次", "创建采购草稿", "确认选中建议",
+        "add", "edit", "delete", "save", "create purchase draft",
+        "confirm selected suggestion", "cancel batch", "cancel item",
+    }
 
     def __new__(cls, parent, *args, **kwargs):
         if cls._instance is not None:
@@ -53,7 +59,23 @@ class ParentView(ttk.Frame):
             return None
 
     def show(self):
+        self._apply_role_permissions()
         self.main_window.open_workspace_page(self, self._page_title)
+
+    def _apply_role_permissions(self):
+        """Expose read-only access in the UI as well as at the database layer."""
+        if not self.engine.current_user or self.engine.current_user.get("role") != "viewer":
+            return
+
+        def walk(widget):
+            for child in widget.winfo_children():
+                if child.winfo_class() == "TButton":
+                    text = str(child.cget("text")).strip().lower()
+                    if text in self._VIEWER_WRITE_ACTIONS:
+                        child.configure(state=tk.DISABLED)
+                walk(child)
+
+        walk(self)
 
     def title(self, value=None):
         if value is None:

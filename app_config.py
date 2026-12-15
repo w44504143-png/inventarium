@@ -19,7 +19,11 @@ CONFIG_FILE = "config.ini"
 # Default database path (fallback)
 DEFAULT_DB_PATH = "sql/inventarium.db"
 # User config directory (for system-wide install)
-USER_CONFIG_DIR = os.path.expanduser("~/.config/inventarium")
+USER_CONFIG_DIR = (
+    os.path.join(os.getenv("APPDATA", os.path.expanduser("~")), "Inventarium")
+    if os.name == "nt"
+    else os.path.expanduser("~/.config/inventarium")
+)
 
 # Application icon (base64 PNG)
 APP_ICON = (

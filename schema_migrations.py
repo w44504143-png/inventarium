@@ -3,8 +3,9 @@ from pathlib import Path
 import shutil
 import sqlite3
 from datetime import datetime
+from auth import hash_password, new_salt
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 DDL = """
 CREATE TABLE IF NOT EXISTS schema_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS inventory_events (
@@ -40,6 +41,28 @@ CREATE TABLE IF NOT EXISTS delivery_commits (
 CREATE TABLE IF NOT EXISTS decision_business_actions (
  session_id TEXT NOT NULL, action TEXT NOT NULL, entity_id INTEGER, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
  PRIMARY KEY(session_id,action), FOREIGN KEY(session_id) REFERENCES decision_sessions(session_id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS app_users (
+ user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+ username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+ display_name TEXT NOT NULL,
+ password_hash TEXT NOT NULL,
+ salt TEXT NOT NULL,
+ role TEXT NOT NULL CHECK(role IN ('admin','operator','viewer')),
+ active INTEGER NOT NULL DEFAULT 1 CHECK(active IN (0,1)),
+ must_change_password INTEGER NOT NULL DEFAULT 1 CHECK(must_change_password IN (0,1)),
+ failed_attempts INTEGER NOT NULL DEFAULT 0,
+ locked_until TEXT,
+ last_login TEXT,
+ created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE IF NOT EXISTS auth_audit (
+ audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
+ username TEXT NOT NULL,
+ action TEXT NOT NULL,
+ success INTEGER NOT NULL CHECK(success IN (0,1)),
+ detail TEXT,
+ occurred_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE INDEX IF NOT EXISTS idx_auth_audit_time ON auth_audit(occurred_at);
 """
 
 def ensure_schema(connection: sqlite3.Connection, database_path: str | None = None) -> int:
@@ -59,6 +82,15 @@ def ensure_schema(connection: sqlite3.Connection, database_path: str | None = No
         for statement in DDL.split(';'):
             if statement.strip():
                 connection.execute(statement)
+        count = connection.execute("SELECT COUNT(*) FROM app_users").fetchone()
+        count_value = count[0] if not isinstance(count, dict) else next(iter(count.values()))
+        if count_value == 0:
+            salt = new_salt()
+            connection.execute(
+                "INSERT INTO app_users(username,display_name,password_hash,salt,role,must_change_password) "
+                "VALUES(?,?,?,?,?,1)",
+                ("admin", "系统管理员", hash_password("Admin@123", salt), salt, "admin"),
+            )
         connection.execute("INSERT INTO schema_meta(key,value) VALUES('schema_version',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (str(SCHEMA_VERSION),))
         connection.commit()
     except Exception:

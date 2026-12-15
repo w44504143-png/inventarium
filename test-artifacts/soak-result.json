@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "duration_seconds": 300.004,
+  "iterations": 100168,
+  "password_authentications": 1002,
+  "iterations_per_second": 333.89,
+  "peak_memory_mib": 0.246,
+  "database_integrity": "ok",
+  "foreign_key_errors": 0
+}
