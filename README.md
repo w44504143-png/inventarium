@@ -132,7 +132,7 @@ python inventarium.py
 
 Windows users can also double-click `启动Inventarium.bat`; it checks Python and installs missing project dependencies before starting the application.
 
-On a newly created database, use `admin / Admin@123` for the first login. The application immediately requires a new password. Do not submit a database containing your real password or API key.
+The application is a local single-user course project and does not require a login. Keep API keys outside the database and repository.
 
 ## Database
 

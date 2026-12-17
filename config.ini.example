@@ -13,6 +13,6 @@ name =
 
 [ai]
 # The API key is read only from the OPENAI_API_KEY environment variable.
-endpoint = https://api.openai.com/v1/responses
-model = gpt-6-luna
-timeout_seconds = 90
+ai_endpoint = https://api.openai.com/v1/responses
+ai_model = gpt-6-luna
+ai_timeout_seconds = 90

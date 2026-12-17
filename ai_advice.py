@@ -2,8 +2,8 @@
 import json
 import os
 import configparser
-from pathlib import Path
 from urllib.request import Request, urlopen
+from app_config import get_config_path
 
 DEFAULT_ENDPOINT = "https://api.openai.com/v1/responses"
 DEFAULT_MODEL = "gpt-6-luna"
@@ -13,10 +13,10 @@ class AIAdviceError(RuntimeError): pass
 class AIAdviceClient:
     """Send only validated request/candidate summaries; never receives a database."""
     def __init__(self, api_key=None, endpoint=None, model=None, timeout=90, opener=urlopen):
-        config=configparser.ConfigParser(); config.read(Path(__file__).with_name('config.ini'))
-        saved_endpoint=config.get('ai','endpoint',fallback=DEFAULT_ENDPOINT)
-        saved_model=config.get('ai','model',fallback=DEFAULT_MODEL)
-        saved_timeout=config.getint('ai','timeout_seconds',fallback=timeout)
+        config=configparser.ConfigParser(); config.read(get_config_path())
+        saved_endpoint=config.get('ai','ai_endpoint',fallback=config.get('ai','endpoint',fallback=DEFAULT_ENDPOINT))
+        saved_model=config.get('ai','ai_model',fallback=config.get('ai','model',fallback=DEFAULT_MODEL))
+        saved_timeout=config.getint('ai','ai_timeout_seconds',fallback=config.getint('ai','timeout_seconds',fallback=timeout))
         self.api_key=api_key or os.getenv('OPENAI_API_KEY')
         self.endpoint=endpoint or os.getenv('OPENAI_RESPONSES_URL',saved_endpoint)
         self.model=model or os.getenv('OPENAI_MODEL',saved_model)

@@ -13,7 +13,6 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from auth import AuthService
 from decision_service import DecisionRequest, DecisionService
 from schema_migrations import ensure_schema
 
@@ -29,20 +28,10 @@ def run(duration_seconds: float, minimum_iterations: int) -> dict:
         }
         con.executescript((ROOT / "sql" / "init.sql").read_text(encoding="utf-8"))
         ensure_schema(con)
-        auth = AuthService(con)
-        admin = auth.authenticate("admin", "Admin@123")
-        auth.change_password(admin["user_id"], "SoakTest123")
-        con.commit()
         service = DecisionService(con)
         request = DecisionRequest("稳定性验收", 1, date.today().isoformat())
         iterations = 0
-        authentications = 0
         while iterations < minimum_iterations or time.monotonic() - started < duration_seconds:
-            if iterations % 100 == 0:
-                self_user = auth.authenticate("admin", "SoakTest123")
-                authentications += 1
-                if not self_user:
-                    raise RuntimeError("Repeated authentication failed")
             service.candidate_catalog()
             service.calculate(request)
             con.rollback()  # Keep the soak database bounded while exercising writes.
@@ -58,7 +47,6 @@ def run(duration_seconds: float, minimum_iterations: int) -> dict:
         "status": "PASS" if list(integrity.values())[0] == "ok" and not foreign_keys else "FAIL",
         "duration_seconds": round(elapsed, 3),
         "iterations": iterations,
-        "password_authentications": authentications,
         "iterations_per_second": round(iterations / elapsed, 2),
         "peak_memory_mib": round(peak / 1024 / 1024, 3),
         "database_integrity": list(integrity.values())[0],

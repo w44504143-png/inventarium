@@ -182,7 +182,7 @@ class UI(ParentView):
         date_to_str = date_to.isoformat()
 
         self.load_expired_batches(date_from_str, date_to_str)
-        self.load_fefo_analysis()
+        self.load_fefo_analysis(date_from_str, date_to_str)
         self.load_summary_metrics(date_from_str, date_to_str)
 
     def load_expired_batches(self, date_from, date_to):
@@ -236,7 +236,7 @@ class UI(ParentView):
                     f"{loss_pct}%"
                 ), tags=(tag,) if tag else ())
 
-    def load_fefo_analysis(self):
+    def load_fefo_analysis(self, date_from, date_to):
         """Load FEFO efficiency analysis."""
         # This analyzes if labels were unloaded in order of expiration
         sql = """
@@ -248,14 +248,12 @@ class UI(ParentView):
             JOIN batches b ON b.batch_id = lb.batch_id
             JOIN packages pk ON pk.package_id = b.package_id
             JOIN products p ON p.product_id = pk.product_id
-            WHERE lb.status = 0 AND lb.unloaded IS NOT NULL
+            WHERE lb.status = 0 AND date(lb.unloaded) BETWEEN date(?) AND date(?)
             GROUP BY pk.package_id
-            HAVING total_labels > 1
             ORDER BY total_labels DESC
-            LIMIT 20
         """
 
-        rs = self.engine.read(True, sql)
+        rs = self.engine.read(True, sql, (date_from, date_to))
 
         if rs:
             for row in rs:
@@ -270,6 +268,7 @@ class UI(ParentView):
                     JOIN batches b1 ON b1.batch_id = lb1.batch_id
                     WHERE b1.package_id = ?
                     AND lb1.status = 0
+                    AND date(lb1.unloaded) BETWEEN date(?) AND date(?)
                     AND EXISTS (
                         SELECT 1 FROM labels lb2
                         JOIN batches b2 ON b2.batch_id = lb2.batch_id
@@ -279,7 +278,7 @@ class UI(ParentView):
                         AND (lb2.status = 1 OR (lb2.status = 0 AND lb2.unloaded > lb1.unloaded))
                     )
                 """
-                r2 = self.engine.read(False, sql2, (package_id, package_id))
+                r2 = self.engine.read(False, sql2, (package_id, date_from, date_to, package_id))
                 violations = r2["fefo_violations"] if r2 else 0
 
                 total = row["total_labels"]

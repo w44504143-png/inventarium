@@ -5,7 +5,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from auth import AuthService
 from engine import _EngineMeta
 from inventarium import App
 from schema_migrations import ensure_schema
@@ -25,10 +24,6 @@ class GUIWorkflowTest(unittest.TestCase):
         }
         con.executescript((ROOT / "sql" / "init.sql").read_text(encoding="utf-8"))
         ensure_schema(con)
-        user = AuthService(con).authenticate("admin", "Admin@123")
-        AuthService(con).change_password(user["user_id"], "GuiTest123")
-        viewer_id = AuthService(con).create_user("viewer", "只读验收员", "viewer", "Viewer123")
-        con.execute("UPDATE app_users SET must_change_password=0 WHERE user_id=?", (viewer_id,))
         con.execute("UPDATE settings SET value='zh_CN' WHERE key='language'")
         con.commit()
         con.close()
@@ -42,20 +37,11 @@ class GUIWorkflowTest(unittest.TestCase):
         _EngineMeta._instance = None
         self.tmp.cleanup()
 
-    @staticmethod
-    def _login(dialog):
-        dialog.username.set("admin")
-        dialog.password.set("GuiTest123")
-        dialog.login()
-
-    def test_login_navigation_widgets_and_close_workflows(self):
-        app = App(db_path_override=str(self.db), login_automation=self._login)
+    def test_navigation_widgets_and_close_workflows(self):
+        app = App(db_path_override=str(self.db))
         try:
             app.update()
             main = app.nametowidget(".main")
-            self.assertEqual(main.engine.current_user["role"], "admin")
-            self.assertIn("管理员", main.status_bar_text.get())
-
             page_openers = (
                 main.on_warehouse,
                 main.on_barcode,
@@ -106,35 +92,6 @@ class GUIWorkflowTest(unittest.TestCase):
             except Exception:
                 app.destroy()
 
-    @staticmethod
-    def _login_viewer(dialog):
-        dialog.username.set("viewer")
-        dialog.password.set("Viewer123")
-        dialog.login()
-
-    def test_viewer_has_visible_read_only_interface(self):
-        app = App(db_path_override=str(self.db), login_automation=self._login_viewer)
-        try:
-            app.update()
-            main = app.nametowidget(".main")
-            self.assertEqual(main.engine.current_user["role"], "viewer")
-            self.assertIn("只读用户", main.status_bar_text.get())
-            main.on_products()
-            app.update()
-            product_page = main.workspace.nametowidget("products")
-            states = {
-                str(child.cget("text")): str(child.cget("state"))
-                for child in product_page.winfo_children()[0].winfo_children()[-1].winfo_children()
-                if child.winfo_class() == "TButton"
-            }
-            self.assertEqual(states.get("新增"), "disabled")
-            self.assertEqual(states.get("编辑"), "disabled")
-            self.assertNotEqual(states.get("刷新"), "disabled")
-        finally:
-            try:
-                app.nametowidget(".main").on_window_close()
-            except Exception:
-                app.destroy()
 
 
 if __name__ == "__main__":

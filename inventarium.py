@@ -19,7 +19,6 @@ from i18n import _
 from engine import Engine
 from views.main import Main
 from views.config_dialog import ConfigDialog
-from views.login import LoginDialog
 from monitor import Monitor
 
 __author__ = "1966bc"
@@ -104,15 +103,6 @@ class App(tk.Tk):
 
         self._exit_in_progress = False
         self.monitor = None
-
-        login = LoginDialog(self, self.engine.auth)
-        if login_automation is not None:
-            self.after(100, lambda: login_automation(login))
-        self.wait_window(login)
-        if login.result is None:
-            self.destroy()
-            return
-        self.engine.set_current_user(login.result)
 
         # Open main window
         main = Main(self)

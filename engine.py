@@ -37,7 +37,6 @@ from launcher import Launcher
 from app_config import APP_ICON
 from i18n import set_language, _
 from schema_migrations import ensure_schema
-from auth import AuthService, ROLE_LABELS
 
 APP_TITLE = "Inventarium"
 
@@ -127,9 +126,6 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
         if self.con is not None:
             ensure_schema(self.con, database)
 
-        self.current_user = None
-        self.auth = AuthService(self.con) if self.con is not None else None
-
         # Windows registry: name -> widget
         self.dict_instances = {}
 
@@ -151,38 +147,9 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
         self.abort = _("Operation cancelled.")
         self.no_selected = _("Select an element!")
 
-    def set_current_user(self, user: dict) -> None:
-        """Set the authenticated user and enforce database write permissions."""
-        self.current_user = user
-
-        def authorizer(action, arg1, arg2, db_name, trigger):
-            import sqlite3
-            role = self.current_user.get("role") if self.current_user else None
-            if action in (sqlite3.SQLITE_INSERT, sqlite3.SQLITE_UPDATE, sqlite3.SQLITE_DELETE):
-                table = arg1 or ""
-                if table == "auth_audit":
-                    return sqlite3.SQLITE_OK
-                if role == "viewer":
-                    return sqlite3.SQLITE_DENY
-                if role == "operator" and table in {"app_users", "settings", "schema_meta"}:
-                    return sqlite3.SQLITE_DENY
-            return sqlite3.SQLITE_OK
-
-        self.con.set_authorizer(authorizer)
-
     def can(self, permission: str) -> bool:
-        role = self.current_user.get("role") if self.current_user else None
-        if role == "admin":
-            return True
-        if role == "operator":
-            return permission in {"view", "operate", "export"}
-        if role == "viewer":
-            return permission in {"view", "export"}
-        return False
-
-    def current_role_label(self) -> str:
-        role = self.current_user.get("role") if self.current_user else ""
-        return ROLE_LABELS.get(role, role)
+        """The frozen requirements define a single local application scope."""
+        return True
 
     def _init_i18n(self):
         """Initialize internationalization from settings."""

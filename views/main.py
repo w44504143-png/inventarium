@@ -42,7 +42,6 @@ from views import prices
 from views import package_fundings
 from views import report_fundings
 from views import decision_assistant
-from views import users
 
 
 class Main(tk.Toplevel):
@@ -222,7 +221,6 @@ class Main(tk.Toplevel):
         # File menu
         m_file = add_top_menu(_("File"))
         m_file.add_command(label=_("Settings"), underline=0, command=self.on_settings)
-        m_file.add_command(label="用户与权限", command=self.on_users)
 
         # Database submenu
         m_database = tk.Menu(m_file, tearoff=0)
@@ -330,8 +328,6 @@ class Main(tk.Toplevel):
             status_text = lab
         else:
             status_text = f"{_('Ready')} - {self.engine.get_today()}"
-        if self.engine.current_user:
-            status_text += f"　|　{self.engine.current_user['display_name']}（{self.engine.current_role_label()}）"
         self.status_bar_text.set(status_text)
 
     def on_open(self):
@@ -534,18 +530,8 @@ class Main(tk.Toplevel):
 
     def on_settings(self):
         """Open settings dialog."""
-        if not self.engine.can("admin"):
-            messagebox.showwarning(self.engine.app_title, "只有管理员可以修改系统设置。", parent=self)
-            return
         obj = settings.UI(self)
         obj.on_open()
-
-    def on_users(self):
-        """Open administrator-only user management."""
-        if not self.engine.can("admin"):
-            messagebox.showwarning(self.engine.app_title, "只有管理员可以管理用户与权限。", parent=self)
-            return
-        users.UI(self)
 
     def on_config_database(self):
         """Configure database path."""

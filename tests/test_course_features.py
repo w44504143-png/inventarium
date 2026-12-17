@@ -13,6 +13,7 @@ from ai_advice import AIAdviceClient, AIAdviceError
 from delivery_service import DeliveryCommand, DeliveryService
 from controller import Controller
 from dbms import DBMS
+from unit_converter import UnitConverter
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -33,9 +34,14 @@ class CourseFeaturesTest(unittest.TestCase):
         ensure_schema(self.con)
     def tearDown(self): self.con.close(); self.tmp.cleanup()
     def test_migration_is_idempotent(self):
-        self.assertEqual(ensure_schema(self.con),5); self.assertEqual(ensure_schema(self.con),5)
+        self.assertEqual(ensure_schema(self.con),6); self.assertEqual(ensure_schema(self.con),6)
         names={r[0] for r in self.con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        self.assertTrue({'inventory_events','decision_sessions','decision_candidates','decision_audits','delivery_commits','decision_business_actions','app_users','auth_audit'} <= names)
+        self.assertTrue({'inventory_events','decision_sessions','decision_candidates','decision_audits','delivery_commits','decision_business_actions'} <= names)
+        self.assertNotIn('app_users',names); self.assertNotIn('auth_audit',names)
+        session_columns={r['name'] for r in self.con.execute('PRAGMA table_info(decision_sessions)')}
+        candidate_columns={r['name'] for r in self.con.execute('PRAGMA table_info(decision_candidates)')}
+        self.assertTrue({'data_time','ai_status','limitation','updated_at'} <= session_columns)
+        self.assertTrue({'batch_id','available_qty','unit','selected'} <= candidate_columns)
 
     def test_delivery_is_atomic_and_idempotent(self):
         before={t:self.con.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0] for t in ('batches','deliveries','labels','inventory_events')}
@@ -113,11 +119,42 @@ class CourseFeaturesTest(unittest.TestCase):
         self.con.execute("INSERT INTO batches(package_id,description,expiration,status) VALUES(?,?,NULL,1)",(package,'unknown-expiry'))
         batch=self.con.execute('SELECT last_insert_rowid()').fetchone()[0]
         self.con.execute("INSERT INTO labels(batch_id,tick,status) VALUES(?,?,1)",(batch,880001))
-        result=DecisionService(self.con).calculate(DecisionRequest('material',2,datetime.date.today().isoformat(),package,unit='mL'))
+        result=DecisionService(self.con).calculate(DecisionRequest('material',2,datetime.date.today().isoformat(),package,unit='毫克'))
         candidate=result['candidates'][0]
         self.assertNotIn('unknown-expiry',candidate['batches'])
         self.assertIsNone(candidate['shortage'])
         self.assertEqual(candidate['status'],'data_insufficient')
+
+    def test_unit_converter_uses_explicit_package_relationships(self):
+        self.assertEqual(UnitConverter.convert(2500,'毫升','2.5L'),1)
+        self.assertEqual(UnitConverter.convert(1,'升','500mL'),2)
+        self.assertEqual(UnitConverter.convert(1,'千克','500g'),2)
+        self.assertEqual(UnitConverter.convert(50,'件','Box 100',100,1),0.5)
+        self.assertFalse(UnitConverter.can_convert('克','50mL'))
+
+    def test_decision_calculates_shortage_after_explicit_unit_conversion(self):
+        package=self.con.execute("SELECT package_id FROM packages WHERE packaging='50mL'").fetchone()[0]
+        result=DecisionService(self.con).calculate(DecisionRequest('material',100,datetime.date.today().isoformat(),package,unit='毫升'))
+        candidate=result['candidates'][0]
+        self.assertEqual(candidate['demand_labels'],2)
+        self.assertEqual(candidate['shortage'],max(0,2-candidate['available']-candidate['in_transit']))
+        self.assertIsNotNone(candidate['conversion_basis'])
+
+    def test_multi_material_request_accepts_one_to_five_only(self):
+        service=DecisionService(self.con); today=datetime.date.today().isoformat()
+        requests=[DecisionRequest(f'material {i}',1,today,1) for i in range(5)]
+        results=service.calculate_many(requests)
+        self.assertEqual(len(results),5)
+        self.assertEqual(len({x['session_id'] for x in results}),5)
+        with self.assertRaisesRegex(ValueError,'1 to 5'):
+            service.calculate_many(requests+[DecisionRequest('sixth',1,today,1)])
+
+    def test_fefo_statistics_use_the_selected_event_range_without_hidden_limit(self):
+        source=(ROOT/'views'/'stats_expiring.py').read_text(encoding='utf-8')
+        method=source.split('def load_fefo_analysis',1)[1].split('def load_summary_metrics',1)[0]
+        self.assertNotIn('LIMIT 20',method)
+        self.assertNotIn('HAVING total_labels > 1',method)
+        self.assertGreaterEqual(method.count("date(?) AND date(?)"),2)
 
     def test_confirmation_rejects_stale_inventory(self):
         package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]

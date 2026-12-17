@@ -3,6 +3,7 @@ from dataclasses import dataclass, asdict
 from datetime import date, datetime, timezone
 import hashlib, json, uuid
 from ai_advice import AIAdviceClient, AIAdviceError
+from unit_converter import UnitConverter
 
 RULE_VERSION = '1.0'
 
@@ -40,6 +41,7 @@ class DecisionService:
             where+=" AND (lower(p.description) LIKE ? OR lower(COALESCE(pk.commercial_name,'')) LIKE ? OR lower(pk.packaging) LIKE ?)"
             token=f"%{request.query.strip().lower()}%"; args.extend([token,token,token])
         sql=f"""SELECT pk.package_id,p.description product_name,pk.commercial_name,pk.packaging,
+          pk.pieces_per_label,pk.labels_per_unit,
           s.description supplier,COALESCE(l.description,'') location,
           COUNT(CASE WHEN lb.status=1 AND b.status=1 AND (b.expiration IS NULL OR b.expiration>=?) THEN 1 END) available,
           GROUP_CONCAT(CASE WHEN lb.status=1 AND b.status=1 AND (b.expiration IS NULL OR b.expiration>=?)
@@ -47,20 +49,26 @@ class DecisionService:
           FROM packages pk JOIN products p ON p.product_id=pk.product_id
           LEFT JOIN suppliers s ON s.supplier_id=pk.supplier_id LEFT JOIN locations l ON l.location_id=pk.location_id
           LEFT JOIN batches b ON b.package_id=pk.package_id LEFT JOIN labels lb ON lb.batch_id=b.batch_id
-          WHERE {where} GROUP BY pk.package_id ORDER BY available DESC,p.description,pk.packaging"""
+          WHERE {where} GROUP BY pk.package_id ORDER BY p.description,pk.packaging"""
         rows=self.con.execute(sql,(request.planned_date,request.planned_date,*args)).fetchall(); candidates=[]
         for rank,row in enumerate(rows,1):
             r=dict(row); batches=self._eligible_batches(r['package_id'],request.planned_date)
             available=float(sum(x['quantity'] for x in batches)); transit=self._in_transit(r['package_id'])
-            unit_supported=request.unit.strip().lower() in {'label','labels','标签','个','件'}
-            shortage=max(0.0,request.quantity-available-transit) if unit_supported else None
+            demand_labels=UnitConverter.label_quantity(request.quantity,request.unit,r['packaging'],
+              r['pieces_per_label'],r['labels_per_unit'])
+            unit_supported=demand_labels is not None
+            shortage=max(0.0,demand_labels-available-transit) if unit_supported else None
             cid=f"{session_id}:{r['package_id']}"; r['batches']='; '.join(f"{x['lot']}:{x['expiration']}" for x in batches)
             insufficient=[]
             if self._unknown_expiration_count(r['package_id']): insufficient.append('Batch expiration is unknown')
             if not unit_supported: insufficient.append(f"No explicit conversion from {request.unit} to inventory labels")
             candidates.append({'candidate_id':cid,'rank':rank,**r,'available':available,'in_transit':transit,
-             'shortage':shortage,'unit':request.unit,'eligible_batches':batches,'insufficient_data':insufficient,
+             'shortage':shortage,'unit':request.unit,'requested_quantity':request.quantity,
+             'demand_labels':demand_labels,'conversion_basis':self._conversion_basis(request,r,demand_labels),
+             'eligible_batches':batches,'insufficient_data':insufficient,
              'status':'data_insufficient' if insufficient else ('available' if shortage==0 else ('partial' if available+transit>0 else 'unavailable'))})
+        candidates.sort(key=self._fefo_candidate_key)
+        for rank,candidate in enumerate(candidates,1): candidate['rank']=rank
         fingerprint=self._fingerprint(candidates)
         result={'session_id':session_id,'rule_version':RULE_VERSION,'data_timestamp':datetime.now(timezone.utc).isoformat(),
          'request':asdict(request),'candidates':candidates,
@@ -68,6 +76,22 @@ class DecisionService:
          'limitations':['Historical inventory events may be incomplete before this version.'],
          'ai_status':'not_configured','ai_explanation':None}
         self._save(result); return result
+    def calculate_many(self, requests):
+        """Calculate one traceable session per requested material (maximum five)."""
+        requests=list(requests)
+        if not 1 <= len(requests) <= 5: raise ValueError('A decision request must contain 1 to 5 materials')
+        return [self.calculate(request) for request in requests]
+    @staticmethod
+    def _fefo_candidate_key(candidate):
+        batches=candidate.get('eligible_batches') or []
+        first_expiration=batches[0]['expiration'] if batches else '9999-12-31'
+        return (first_expiration,candidate['product_name'],candidate['packaging'],candidate['package_id'])
+    @staticmethod
+    def _conversion_basis(request,row,demand_labels):
+        if demand_labels is None: return None
+        return {'requested_quantity':request.quantity,'requested_unit':request.unit,
+          'packaging':row['packaging'],'pieces_per_label':row['pieces_per_label'],
+          'labels_per_unit':row['labels_per_unit'],'demand_in_labels':demand_labels}
     def _in_transit(self,package_id):
         row=self.con.execute("""SELECT COALESCE(SUM(MAX(i.quantity-COALESCE((SELECT SUM(d.quantity) FROM deliveries d WHERE d.item_id=i.item_id AND d.status=1),0),0)),0) qty
           FROM items i JOIN requests r ON r.request_id=i.request_id WHERE i.package_id=? AND i.status=1 AND r.status=2""",(package_id,)).fetchone()
@@ -87,10 +111,11 @@ class DecisionService:
         return hashlib.sha256(json.dumps(snapshot,sort_keys=True).encode()).hexdigest()
     def _save(self,result):
         req=result['request']; sid=result['session_id']
-        self.con.execute("INSERT INTO decision_sessions(session_id,planned_date,status,rule_version,request_json,result_json) VALUES(?,?,?,?,?,?)",(sid,req['planned_date'],'calculated',RULE_VERSION,json.dumps(req),json.dumps(result)))
+        self.con.execute("INSERT INTO decision_sessions(session_id,planned_date,status,rule_version,request_json,result_json,data_time,ai_status,limitation) VALUES(?,?,?,?,?,?,?,?,?)",(sid,req['planned_date'],'calculated',RULE_VERSION,json.dumps(req),json.dumps(result),result['data_timestamp'],result['ai_status'],json.dumps(result['limitations'])))
         for c in result['candidates']:
-            self.con.execute("INSERT INTO decision_candidates(candidate_id,session_id,package_id,requested_quantity,available_quantity,in_transit_quantity,shortage_quantity,rank_no,details_json) VALUES(?,?,?,?,?,?,?,?,?)",(c['candidate_id'],sid,c['package_id'],req['quantity'],c['available'],c['in_transit'],c['shortage'] if c['shortage'] is not None else 0,c['rank'],json.dumps(c)))
-        self.con.execute("INSERT INTO decision_audits(session_id,action,details) VALUES(?,?,?)",(sid,'calculated','Deterministic calculation completed'))
+            first_batch=(c.get('eligible_batches') or [{}])[0].get('batch_id')
+            self.con.execute("INSERT INTO decision_candidates(candidate_id,session_id,package_id,requested_quantity,available_quantity,in_transit_quantity,shortage_quantity,rank_no,details_json,batch_id,available_qty,unit) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",(c['candidate_id'],sid,c['package_id'],req['quantity'],c['available'],c['in_transit'],c['shortage'] if c['shortage'] is not None else 0,c['rank'],json.dumps(c),first_batch,c['available'],c['unit']))
+        self.con.execute("INSERT INTO decision_audits(session_id,action,details,basis_json) VALUES(?,?,?,?)",(sid,'calculated','Deterministic calculation completed',json.dumps({'rule_version':RULE_VERSION,'data_time':result['data_timestamp'],'sources':result['data_sources']})))
     def confirm(self,session_id,candidate_id):
         row=self.con.execute("""SELECT c.candidate_id,s.request_json,s.result_json FROM decision_candidates c
           JOIN decision_sessions s ON s.session_id=c.session_id WHERE c.session_id=? AND c.candidate_id=?""",(session_id,candidate_id)).fetchone()
@@ -103,9 +128,10 @@ class DecisionService:
               'batches':'; '.join(f"{x['lot']}:{x['expiration']}" for x in batches)})
         if self._fingerprint(current) != saved.get('inventory_fingerprint'):
             raise ValueError('Inventory or purchasing data changed; calculate again before confirming')
-        cur=self.con.execute("UPDATE decision_sessions SET status='confirmed',confirmed_candidate_id=?,confirmed_at=CURRENT_TIMESTAMP WHERE session_id=? AND status='calculated'",(candidate_id,session_id))
+        cur=self.con.execute("UPDATE decision_sessions SET status='confirmed',confirmed_candidate_id=?,confirmed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE session_id=? AND status='calculated'",(candidate_id,session_id))
         if cur.rowcount != 1: raise ValueError('Decision is no longer awaiting confirmation')
-        self.con.execute("INSERT INTO decision_audits(session_id,action,details) VALUES(?,?,?)",(session_id,'confirmed',candidate_id)); return True
+        self.con.execute("UPDATE decision_candidates SET selected=CASE WHEN candidate_id=? THEN 1 ELSE 0 END WHERE session_id=?",(candidate_id,session_id))
+        self.con.execute("INSERT INTO decision_audits(session_id,action,details,operator_choice) VALUES(?,?,?,?)",(session_id,'confirmed',candidate_id,candidate_id)); return True
 
     def abandon(self, session_id):
         cur=self.con.execute("UPDATE decision_sessions SET status='abandoned' WHERE session_id=? AND status='calculated'",(session_id,))
@@ -149,5 +175,6 @@ class DecisionService:
 
     def save_ai_outcome(self, result, detail):
         """Persist an AI outcome on the database-owning thread."""
-        self.con.execute("UPDATE decision_sessions SET result_json=? WHERE session_id=?",(json.dumps(result),result['session_id']))
-        self.con.execute("INSERT INTO decision_audits(session_id,action,details) VALUES(?,?,?)",(result['session_id'],'ai_'+result['ai_status'],detail))
+        self.con.execute("UPDATE decision_sessions SET result_json=?,ai_status=?,updated_at=CURRENT_TIMESTAMP WHERE session_id=?",(json.dumps(result),result['ai_status'],result['session_id']))
+        summary=(result.get('ai_explanation') or {}).get('summary')
+        self.con.execute("INSERT INTO decision_audits(session_id,action,details,ai_summary) VALUES(?,?,?,?)",(result['session_id'],'ai_'+result['ai_status'],detail,summary))
