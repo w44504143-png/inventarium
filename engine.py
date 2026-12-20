@@ -28,6 +28,7 @@ import traceback
 import datetime
 import time
 import configparser
+import sqlite3
 from typing import Optional
 
 from tools import Tools
@@ -367,6 +368,33 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
     def get_file(self, filename: str) -> str:
         """Return full path of file in program directory."""
         return os.path.join(os.path.dirname(__file__), filename)
+
+    def backup_database(self, destination: str) -> str:
+        """Create a consistent SQLite backup of the database in use."""
+        self._ensure_connection()
+        if self.con is None:
+            raise RuntimeError("No active database connection")
+        source = os.path.abspath(self.database)
+        target = os.path.abspath(destination)
+        if os.path.normcase(source) == os.path.normcase(target):
+            raise ValueError("Backup destination must be different from the active database")
+        os.makedirs(os.path.dirname(target) or os.curdir, exist_ok=True)
+        backup_connection = sqlite3.connect(target)
+        try:
+            self.con.backup(backup_connection)
+        finally:
+            backup_connection.close()
+        return target
+
+    def compact_database(self) -> tuple[int, int]:
+        """VACUUM the database in use and return its before/after sizes."""
+        self._ensure_connection()
+        if self.con is None:
+            raise RuntimeError("No active database connection")
+        path = os.path.abspath(self.database)
+        size_before = os.path.getsize(path)
+        self.con.execute("VACUUM")
+        return size_before, os.path.getsize(path)
 
     def busy(self, caller):
         """Set busy cursor on widget."""

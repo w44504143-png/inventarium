@@ -23,9 +23,16 @@ class AIAdviceClient:
         self.timeout=int(os.getenv('OPENAI_TIMEOUT_SECONDS',str(saved_timeout)))
         self.opener=opener
     @property
-    def configured(self): return bool(self.api_key)
+    def configured(self):
+        """Only advertise credentials that urllib can safely put in a header."""
+        return bool(self.api_key and self.api_key.isascii() and not any(ch.isspace() for ch in self.api_key))
+    def _require_configured(self):
+        if not self.api_key:
+            raise AIAdviceError('OPENAI_API_KEY is not configured')
+        if not self.api_key.isascii() or any(ch.isspace() for ch in self.api_key):
+            raise AIAdviceError('OPENAI_API_KEY must be an ASCII API key without spaces; remove placeholder text and configure a real key')
     def explain(self, result):
-        if not self.configured: raise AIAdviceError('OPENAI_API_KEY is not configured')
+        self._require_configured()
         allowed={c['candidate_id'] for c in result['candidates']}
         safe={'request':result['request'],'data_timestamp':result['data_timestamp'],'rule_version':result['rule_version'],
           'candidates':[{'candidate_id':c['candidate_id'],'product_name':c['product_name'],'commercial_name':c.get('commercial_name'),
@@ -43,7 +50,7 @@ class AIAdviceClient:
         except Exception as exc: raise AIAdviceError(f'AI advice unavailable: {exc}') from exc
     def match_candidates(self, request, catalog):
         """Map natural-language wording to real catalog IDs; never invent an entity."""
-        if not self.configured: raise AIAdviceError('OPENAI_API_KEY is not configured')
+        self._require_configured()
         allowed={int(x['package_id']) for x in catalog}
         safe_catalog=[{k:x.get(k) for k in ('package_id','product_name','commercial_name','packaging','supplier_code','supplier')} for x in catalog]
         instructions=("Respond in Simplified Chinese. Match the inventory request to catalog entries. Distinguish concentration, specification and packaging; do not silently merge ambiguity. "

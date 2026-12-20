@@ -4,6 +4,7 @@ import sqlite3
 import tempfile
 import unittest
 import json
+import os
 import time
 from pathlib import Path
 
@@ -43,6 +44,25 @@ class CourseFeaturesTest(unittest.TestCase):
         self.assertTrue({'data_time','ai_status','limitation','updated_at'} <= session_columns)
         self.assertTrue({'batch_id','available_qty','unit','selected'} <= candidate_columns)
 
+    def test_backup_and_compaction_use_the_active_database(self):
+        self.con.close()
+        from engine import Engine, _EngineMeta
+        Engine._instance=None; _EngineMeta._instance=None
+        engine=Engine(str(self.db))
+        backup=self.db.with_name('active-backup.db')
+        try:
+            self.assertEqual(engine.backup_database(str(backup)),os.path.abspath(backup))
+            copied=sqlite3.connect(backup)
+            try:
+                self.assertEqual(copied.execute('PRAGMA integrity_check').fetchone()[0],'ok')
+            finally:
+                copied.close()
+            before,after=engine.compact_database()
+            self.assertGreater(before,0); self.assertGreater(after,0)
+        finally:
+            engine.close(); Engine._instance=None; _EngineMeta._instance=None
+        self.con=sqlite3.connect(self.db); self.con.row_factory=sqlite3.Row
+
     def test_delivery_is_atomic_and_idempotent(self):
         before={t:self.con.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0] for t in ('batches','deliveries','labels','inventory_events')}
         cmd=DeliveryCommand('delivery-test-1',5,3,1,'DDT-T','2026-12-10',1,lot='atomic-lot',expiration='2099-12-31')
@@ -64,6 +84,14 @@ class CourseFeaturesTest(unittest.TestCase):
         self.con.execute("INSERT INTO labels(batch_id,tick,status) VALUES(?,?,1)",(expired,990002))
         r=DecisionService(self.con).calculate(DecisionRequest('material',3,datetime.date.today().isoformat(),package))
         c=r['candidates'][0]; self.assertGreaterEqual(c['available'],1); self.assertNotIn('expired',c['batches']); self.assertEqual(c['shortage'],max(0,3-c['available']-c['in_transit']))
+
+    def test_bundled_catalog_matches_formic_acid_in_english_and_chinese_offline(self):
+        service=DecisionService(self.con); today=datetime.date.today().isoformat()
+        english=service.calculate(DecisionRequest('Formic Acid LC-MS Grade',1,today))
+        chinese=service.calculate(DecisionRequest('甲酸',1,today))
+        self.assertEqual([x['package_id'] for x in english['candidates']],
+                         [x['package_id'] for x in chinese['candidates']])
+        self.assertTrue(chinese['candidates'])
 
     def test_fefo_batches_have_stable_expiration_order(self):
         package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]
@@ -179,6 +207,12 @@ class CourseFeaturesTest(unittest.TestCase):
         advice=AIAdviceClient(api_key='test-key',model='test-model',opener=opener).explain(result)
         self.assertEqual(advice['summary'],'Use the verified candidate after review.')
         self.assertEqual(len(advice['candidate_explanations']),1); self.assertNotIn('test-key',json.dumps(captured['body']))
+
+    def test_non_ascii_placeholder_is_not_treated_as_an_api_key(self):
+        client=AIAdviceClient(api_key='请填写真实密钥')
+        self.assertFalse(client.configured)
+        with self.assertRaisesRegex(AIAdviceError,'ASCII'):
+            client.match_candidates({},[])
 
     def test_ai_semantic_match_can_only_return_real_catalog_ids(self):
         catalog=DecisionService(self.con).candidate_catalog(); valid=catalog[0]['package_id']

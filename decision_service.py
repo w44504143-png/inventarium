@@ -7,6 +7,22 @@ from unit_converter import UnitConverter
 
 RULE_VERSION = '1.0'
 
+# Small, deterministic bilingual vocabulary for the bundled catalog.  This is
+# deliberately local: name lookup must still work when optional AI is offline.
+CATALOG_ALIASES = {
+    '甲酸': 'formic acid',
+    '乙酸': 'acetic acid',
+    '醋酸': 'acetic acid',
+    '乙腈': 'acetonitrile',
+    '甲醇': 'methanol',
+    '水': 'water',
+    '乙酸铵': 'ammonium acetate',
+    '碳酸氢铵': 'ammonium bicarbonate',
+    '咖啡因': 'caffeine',
+    '对乙酰氨基酚': 'paracetamol',
+    '布洛芬': 'ibuprofen',
+}
+
 @dataclass(frozen=True)
 class DecisionRequest:
     query: str
@@ -38,8 +54,15 @@ class DecisionService:
         elif request.package_id is not None:
             where+=' AND pk.package_id=?'; args.append(request.package_id)
         else:
-            where+=" AND (lower(p.description) LIKE ? OR lower(COALESCE(pk.commercial_name,'')) LIKE ? OR lower(pk.packaging) LIKE ?)"
-            token=f"%{request.query.strip().lower()}%"; args.extend([token,token,token])
+            terms=self._lookup_terms(request.query)
+            fields=("lower(p.description)", "lower(COALESCE(pk.commercial_name,''))",
+                    "lower(pk.packaging)", "lower(COALESCE(p.reference,''))",
+                    "lower(COALESCE(pk.reference,''))")
+            clauses=[]
+            for term in terms:
+                clauses.append('('+' OR '.join(f'{field} LIKE ?' for field in fields)+')')
+                args.extend([f'%{term}%']*len(fields))
+            where+=' AND ('+' OR '.join(clauses)+')'
         sql=f"""SELECT pk.package_id,p.description product_name,pk.commercial_name,pk.packaging,
           pk.pieces_per_label,pk.labels_per_unit,
           s.description supplier,COALESCE(l.description,'') location,
@@ -76,6 +99,13 @@ class DecisionService:
          'limitations':['Historical inventory events may be incomplete before this version.'],
          'ai_status':'not_configured','ai_explanation':None}
         self._save(result); return result
+    @staticmethod
+    def _lookup_terms(query):
+        normalized=' '.join(query.strip().lower().split())
+        terms=[normalized]
+        alias=CATALOG_ALIASES.get(normalized)
+        if alias and alias not in terms: terms.append(alias)
+        return terms
     def calculate_many(self, requests):
         """Calculate one traceable session per requested material (maximum five)."""
         requests=list(requests)

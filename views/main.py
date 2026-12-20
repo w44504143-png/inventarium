@@ -158,6 +158,7 @@ class Main(tk.Toplevel):
 
     def open_workspace_page(self, page, title):
         """Add or focus a primary business page without another OS window."""
+        self.engine.fit_treeview_headings(page)
         if str(page) not in self.workspace.tabs():
             self.workspace.add(page, text=title)
         else:
@@ -562,9 +563,7 @@ class Main(tk.Toplevel):
 
     def on_backup(self):
         """Backup database to user-selected location."""
-        import shutil
         import datetime
-        import inventarium
         from tkinter import filedialog
 
         # Generate default filename with timestamp
@@ -582,11 +581,7 @@ class Main(tk.Toplevel):
 
         if filename:
             try:
-                # Get source database path from config
-                source_db = inventarium.load_db_path()
-
-                # Copy database
-                shutil.copy2(source_db, filename)
+                self.engine.backup_database(filename)
 
                 messagebox.showinfo(
                     self.engine.app_title,
@@ -602,17 +597,8 @@ class Main(tk.Toplevel):
 
     def on_vacuum(self):
         """Compact the database using VACUUM."""
-        import os
-        import inventarium
-
         try:
-            db_path = inventarium.load_db_path()
-            size_before = os.path.getsize(db_path)
-
-            # Run VACUUM
-            self.engine.write("VACUUM")
-
-            size_after = os.path.getsize(db_path)
+            size_before, size_after = self.engine.compact_database()
             saved = size_before - size_after
 
             # Format sizes for display

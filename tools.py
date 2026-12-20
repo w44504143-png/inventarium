@@ -11,6 +11,7 @@ Version: I (SQLite Edition)
 """
 import tkinter as tk
 from tkinter import ttk
+from tkinter import font as tkfont
 from typing import List
 
 
@@ -169,6 +170,35 @@ class Tools:
         style.map("TNotebook.Tab",
                   background=[("selected", self.WHITE), ("active", self.LIGHT_BLUE)],
                   foreground=[("selected", self.NAVY)])
+
+    def fit_treeview_headings(self, root, horizontal_padding: int = 28) -> None:
+        """Keep translated Treeview headings readable at any Windows DPI scale.
+
+        Tk column widths are pixels, while the original screens used fixed values
+        sized for short English captions.  Measure the active heading font and
+        raise each column's width/minimum only when its translated caption needs
+        more room.
+        """
+        style = ttk.Style(root)
+        heading_font = style.lookup("Treeview.Heading", "font") or "TkDefaultFont"
+        font = tkfont.Font(root=root, font=heading_font)
+
+        def walk(widget):
+            for child in widget.winfo_children():
+                if isinstance(child, ttk.Treeview):
+                    for column in child.cget("columns"):
+                        caption = str(child.heading(column, "text") or "")
+                        required = font.measure(caption) + horizontal_padding
+                        current = int(child.column(column, "width"))
+                        minimum = int(child.column(column, "minwidth"))
+                        child.column(
+                            column,
+                            width=max(current, required),
+                            minwidth=max(minimum, required),
+                        )
+                walk(child)
+
+        walk(root)
 
     def _install_checkmark_indicator(self, style: ttk.Style) -> None:
         """Use a conventional tick instead of clam's cross indicator."""

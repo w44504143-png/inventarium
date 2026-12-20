@@ -92,7 +92,7 @@ class UI(ParentView):
         self.treeRequests.column("date", width=90, minwidth=80, anchor=tk.CENTER, stretch=False)
         self.treeRequests.heading("date", text=_("Date"), anchor=tk.CENTER)
 
-        self.treeRequests.column("pending", width=40, minwidth=30, anchor=tk.CENTER, stretch=False)
+        self.treeRequests.column("pending", width=80, minwidth=80, anchor=tk.CENTER, stretch=False)
         self.treeRequests.heading("pending", text=_("Pending"), anchor=tk.CENTER)
 
         sb = ttk.Scrollbar(w, orient=tk.VERTICAL, command=self.treeRequests.yview)
@@ -115,10 +115,10 @@ class UI(ParentView):
         self.treeItems.column("product", width=150, minwidth=100, anchor=tk.W, stretch=True)
         self.treeItems.heading("product", text=_("Product"), anchor=tk.W)
 
-        self.treeItems.column("ordered", width=40, minwidth=30, anchor=tk.CENTER, stretch=False)
+        self.treeItems.column("ordered", width=72, minwidth=72, anchor=tk.CENTER, stretch=False)
         self.treeItems.heading("ordered", text=_("Ordered"), anchor=tk.CENTER)
 
-        self.treeItems.column("delivered", width=40, minwidth=30, anchor=tk.CENTER, stretch=False)
+        self.treeItems.column("delivered", width=72, minwidth=72, anchor=tk.CENTER, stretch=False)
         self.treeItems.heading("delivered", text=_("Delivered"), anchor=tk.CENTER)
 
         sb = ttk.Scrollbar(self.lbfItems, orient=tk.VERTICAL, command=self.treeItems.yview)

@@ -3,6 +3,8 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from tkinter import ttk
+from tkinter import font as tkfont
 from pathlib import Path
 
 from engine import _EngineMeta
@@ -44,19 +46,29 @@ class GUIWorkflowTest(unittest.TestCase):
             main = app.nametowidget(".main")
             page_openers = (
                 main.on_warehouse,
+                main.on_stocks,
                 main.on_barcode,
                 main.on_expiring,
+                main.on_memos,
                 main.on_open_requests,
                 main.on_deliveries,
                 main.on_decision_assistant,
                 main.on_products,
                 main.on_suppliers,
                 main.on_categories,
+                main.on_conservations,
                 main.on_locations,
+                main.on_funding_sources,
+                main.on_deliberations,
+                main.on_prices,
+                main.on_package_fundings,
+                main.on_report_fundings,
                 main.on_stats_dashboard,
                 main.on_stats_consumption,
                 main.on_stats_rotation,
                 main.on_stats_tat,
+                main.on_stats_suppliers,
+                main.on_stats_expiring,
             )
             for open_page in page_openers:
                 open_page()
@@ -67,6 +79,7 @@ class GUIWorkflowTest(unittest.TestCase):
 
             buttons = []
             checkbuttons = []
+            treeviews = []
 
             def walk(widget):
                 for child in widget.winfo_children():
@@ -74,12 +87,26 @@ class GUIWorkflowTest(unittest.TestCase):
                         buttons.append(child)
                     elif child.winfo_class() == "TCheckbutton":
                         checkbuttons.append(child)
+                    elif isinstance(child, ttk.Treeview):
+                        treeviews.append(child)
                     walk(child)
 
             walk(main)
             self.assertTrue(buttons)
             self.assertTrue(all(str(button.cget("text")).strip() for button in buttons))
             self.assertTrue(checkbuttons)
+            self.assertTrue(treeviews)
+
+            heading_font = ttk.Style(app).lookup("Treeview.Heading", "font") or "TkDefaultFont"
+            measured_font = tkfont.Font(root=app, font=heading_font)
+            clipped = []
+            for tree in treeviews:
+                for column in tree.cget("columns"):
+                    caption = str(tree.heading(column, "text") or "")
+                    required = measured_font.measure(caption) + 28
+                    if int(tree.column(column, "width")) < required:
+                        clipped.append((str(tree), column, caption))
+            self.assertEqual(clipped, [], f"Clipped Treeview headings: {clipped}")
 
             while len(main.workspace.tabs()) > 1:
                 main.workspace.select(main.workspace.tabs()[-1])
