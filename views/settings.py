@@ -33,6 +33,9 @@ class UI(ChildView):
         self.language = tk.StringVar()
         self.printer_enabled = tk.BooleanVar()
         self.barcode_printer = tk.StringVar()
+        self.ai_api_key = tk.StringVar()
+        self.ai_model = tk.StringVar()
+        self.ai_endpoint = tk.StringVar()
 
         self.init_ui()
         self.show()
@@ -131,6 +134,27 @@ class UI(ChildView):
         self.txtPrinter.pack(side=tk.LEFT)
         ttk.Label(printer_frame, text=_("(empty = default)")).pack(side=tk.LEFT, padx=5)
 
+        r += 1
+        ttk.Separator(w, orient=tk.HORIZONTAL).grid(row=r, column=0, columnspan=2, sticky="ew", pady=10)
+        r += 1
+        ttk.Label(w, text=_("AI Settings"), font=("", 9, "bold")).grid(
+            row=r, column=0, columnspan=2, sticky=tk.W, pady=2)
+        r += 1
+        ttk.Label(w, text=_("OpenAI API key:")).grid(row=r, column=0, sticky=tk.W, pady=2)
+        self.txtAiKey = ttk.Entry(w, textvariable=self.ai_api_key, width=entry_width, show="•")
+        self.txtAiKey.grid(row=r, column=1, sticky=tk.W, padx=5, pady=2)
+        r += 1
+        ttk.Label(w, text=_("AI model:")).grid(row=r, column=0, sticky=tk.W, pady=2)
+        ttk.Entry(w, textvariable=self.ai_model, width=entry_width).grid(
+            row=r, column=1, sticky=tk.W, padx=5, pady=2)
+        r += 1
+        ttk.Label(w, text=_("AI endpoint:")).grid(row=r, column=0, sticky=tk.W, pady=2)
+        ttk.Entry(w, textvariable=self.ai_endpoint, width=entry_width).grid(
+            row=r, column=1, sticky=tk.W, padx=5, pady=2)
+        r += 1
+        ttk.Label(w, text=_("The API key is stored only in this workstation's config file."),
+                  wraplength=430).grid(row=r, column=0, columnspan=2, sticky=tk.W, pady=(2, 4))
+
         # Buttons
         r += 1
         bf = ttk.Frame(w)
@@ -164,9 +188,17 @@ class UI(ChildView):
         # Load printer settings from config.ini (local)
         self.printer_enabled.set(self.engine.is_printer_enabled())
         self.barcode_printer.set(self.engine.get_printer_name())
+        ai = self.engine.get_ai_settings()
+        self.ai_api_key.set(ai["api_key"])
+        self.ai_model.set(ai["model"])
+        self.ai_endpoint.set(ai["endpoint"])
 
     def on_save(self, evt=None):
         """Save settings."""
+        key=self.ai_api_key.get().strip()
+        if key and (not key.isascii() or any(ch.isspace() for ch in key)):
+            messagebox.showerror(self.engine.app_title, _("The OpenAI API key must contain only ASCII characters and no spaces."), parent=self)
+            return
         if messagebox.askyesno(
             self.engine.app_title,
             self.engine.ask_to_save,
@@ -192,6 +224,7 @@ class UI(ChildView):
             # Save printer settings to config.ini (local)
             self.engine.set_printer_enabled(self.printer_enabled.get())
             self.engine.set_printer_name(self.barcode_printer.get())
+            self.engine.set_ai_settings(key,self.ai_model.get(),self.ai_endpoint.get())
 
             # Update idle monitor with new timeout
             self._update_monitor()

@@ -93,6 +93,13 @@ class CourseFeaturesTest(unittest.TestCase):
                          [x['package_id'] for x in chinese['candidates']])
         self.assertTrue(chinese['candidates'])
 
+    def test_decision_supports_engine_dictionary_rows(self):
+        self.con.row_factory=lambda cursor,row:{column[0]:row[index] for index,column in enumerate(cursor.description)}
+        package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()['package_id']
+        result=DecisionService(self.con).calculate(
+            DecisionRequest('material',1,datetime.date.today().isoformat(),package))
+        self.assertTrue(result['candidates'])
+
     def test_fefo_batches_have_stable_expiration_order(self):
         package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]
         for lot,expiry,tick in [('later','2099-12-31',771),('earlier-b','2098-01-01',772),('earlier-a','2098-01-01',773)]:

@@ -12,7 +12,9 @@ enabled = 1
 name =
 
 [ai]
-# The API key is read only from the OPENAI_API_KEY environment variable.
+# Optional local key. It can also be entered from File > Settings.
+# Keep this file private when a real key is present.
+api_key =
 ai_endpoint = https://api.openai.com/v1/responses
 ai_model = gpt-6-luna
 ai_timeout_seconds = 90

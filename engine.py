@@ -509,6 +509,33 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
             self.on_log("set_printer_name", e, type(e), __import__(__name__))
             return False
 
+    def get_ai_settings(self) -> dict:
+        """Return workstation-local OpenAI settings without using the database."""
+        config = configparser.ConfigParser()
+        path = self._get_config_path()
+        if os.path.exists(path): config.read(path, encoding="utf-8")
+        return {
+            "api_key": config.get("ai", "api_key", fallback=""),
+            "model": config.get("ai", "ai_model", fallback="gpt-6-luna"),
+            "endpoint": config.get("ai", "ai_endpoint", fallback="https://api.openai.com/v1/responses"),
+        }
+
+    def set_ai_settings(self, api_key: str, model: str, endpoint: str) -> bool:
+        """Persist local AI settings so desktop-shortcut launches can use them."""
+        config = configparser.ConfigParser()
+        path = self._get_config_path()
+        if os.path.exists(path): config.read(path, encoding="utf-8")
+        if not config.has_section("ai"): config.add_section("ai")
+        config.set("ai", "api_key", api_key.strip())
+        config.set("ai", "ai_model", model.strip() or "gpt-6-luna")
+        config.set("ai", "ai_endpoint", endpoint.strip() or "https://api.openai.com/v1/responses")
+        try:
+            with open(path, "w", encoding="utf-8") as handle: config.write(handle)
+            return True
+        except Exception as exc:
+            self.on_log("set_ai_settings", exc, type(exc), __import__(__name__))
+            return False
+
 
 def main():
     """Test/debug entry point."""

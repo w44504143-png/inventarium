@@ -133,8 +133,9 @@ class DecisionService:
           GROUP BY b.batch_id ORDER BY b.expiration,b.description,b.batch_id""",(package_id,planned_date)).fetchall()
         return [dict(x) for x in rows]
     def _unknown_expiration_count(self,package_id):
-        return self.con.execute("""SELECT COUNT(*) FROM batches b JOIN labels lb ON lb.batch_id=b.batch_id
-          WHERE b.package_id=? AND b.status=1 AND lb.status=1 AND b.expiration IS NULL""",(package_id,)).fetchone()[0]
+        row=self.con.execute("""SELECT COUNT(*) count FROM batches b JOIN labels lb ON lb.batch_id=b.batch_id
+          WHERE b.package_id=? AND b.status=1 AND lb.status=1 AND b.expiration IS NULL""",(package_id,)).fetchone()
+        return int(row['count'] if isinstance(row,dict) else row[0])
     @staticmethod
     def _fingerprint(candidates):
         snapshot=[(c['package_id'],c['available'],c['in_transit'],c['batches']) for c in candidates]

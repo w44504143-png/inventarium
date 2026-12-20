@@ -14,10 +14,13 @@ class AIAdviceClient:
     """Send only validated request/candidate summaries; never receives a database."""
     def __init__(self, api_key=None, endpoint=None, model=None, timeout=90, opener=urlopen):
         config=configparser.ConfigParser(); config.read(get_config_path())
+        saved_api_key=config.get('ai','api_key',fallback='').strip()
         saved_endpoint=config.get('ai','ai_endpoint',fallback=config.get('ai','endpoint',fallback=DEFAULT_ENDPOINT))
         saved_model=config.get('ai','ai_model',fallback=config.get('ai','model',fallback=DEFAULT_MODEL))
         saved_timeout=config.getint('ai','ai_timeout_seconds',fallback=config.getint('ai','timeout_seconds',fallback=timeout))
-        self.api_key=api_key or os.getenv('OPENAI_API_KEY')
+        supplied=[api_key,os.getenv('OPENAI_API_KEY'),saved_api_key]
+        self.api_key=next((value for value in supplied if self._valid_key(value)),None)
+        if self.api_key is None: self.api_key=next((value for value in supplied if value),None)
         self.endpoint=endpoint or os.getenv('OPENAI_RESPONSES_URL',saved_endpoint)
         self.model=model or os.getenv('OPENAI_MODEL',saved_model)
         self.timeout=int(os.getenv('OPENAI_TIMEOUT_SECONDS',str(saved_timeout)))
@@ -25,7 +28,14 @@ class AIAdviceClient:
     @property
     def configured(self):
         """Only advertise credentials that urllib can safely put in a header."""
-        return bool(self.api_key and self.api_key.isascii() and not any(ch.isspace() for ch in self.api_key))
+        return self._valid_key(self.api_key)
+    @staticmethod
+    def _valid_key(value):
+        return bool(value and value.isascii() and not any(ch.isspace() for ch in value))
+    @property
+    def configuration_error(self):
+        if not self.api_key: return 'A valid OpenAI API key has not been configured. Open Settings and enter one.'
+        return 'The configured OpenAI API key is invalid. It must contain only ASCII characters and no spaces.'
     def _require_configured(self):
         if not self.api_key:
             raise AIAdviceError('OPENAI_API_KEY is not configured')

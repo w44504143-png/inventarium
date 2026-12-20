@@ -100,6 +100,10 @@ class UI(ParentView):
                 self.status.set(_('AI is matching the request to the verified catalog...'))
                 threading.Thread(target=self._load_match,args=(req,catalog,client),daemon=True).start(); return
             self._calculate_many_rules(requests)
+            if len(requests)==1 and self.use_ai.get() and not client.configured and self.result:
+                self.result['ai_status']='unavailable'
+                self.result['ai_error']=_(client.configuration_error)
+                self._show_ai(self.result)
         except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),_(str(exc)),parent=self)
     def _calculate_many_rules(self,requests):
         try:

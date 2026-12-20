@@ -39,6 +39,10 @@ $env:OPENAI_MODEL="gpt-6-luna"  # optional
 python inventarium.py
 ```
 
+When the application is started from the Windows desktop shortcut, the key can
+instead be entered under **File > Settings > AI Settings**. The key is stored in
+the workstation's local `config.ini`; do not commit that file.
+
 Run the regression tests with:
 
 ```cmd
