@@ -233,8 +233,9 @@ class CourseFeaturesTest(unittest.TestCase):
         self.assertTrue(client.configured)
         client.match_candidates({'query':'test'},[])
         self.assertNotIn('Authorization',captured['headers'])
-        self.assertEqual(captured['url'],'http://localhost:11434/api/chat')
+        self.assertEqual(captured['url'],'http://localhost:11434/v1/responses')
         self.assertFalse(captured['body']['think'])
+        self.assertEqual(captured['body']['text']['format']['type'],'json_schema')
 
     def test_local_model_fenced_json_is_accepted(self):
         parsed=AIAdviceClient._parse_json_text('```json\n{"package_ids": []}\n```')

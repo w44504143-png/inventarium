@@ -59,7 +59,15 @@ class AIAdviceClient:
           "experimental procedure, purchasing approval, or inventory-write instructions. Return JSON only with summary (string), "
           "clarifying_questions (array, maximum 3), candidate_explanations (array of candidate_id/explanation objects), and limitations (array).")
         prompt=json.dumps(safe,ensure_ascii=False)
-        body={'model':self.model,'instructions':instructions,'input':prompt}
+        if self.is_local: prompt += '\n所有字符串字段必须使用简体中文。'
+        schema={'type':'object','properties':{
+          'summary':{'type':'string'},'clarifying_questions':{'type':'array','items':{'type':'string'},'maxItems':3},
+          'candidate_explanations':{'type':'array','items':{'type':'object','properties':{
+            'candidate_id':{'type':'integer'},'explanation':{'type':'string'}},'required':['candidate_id','explanation'],'additionalProperties':False}},
+          'limitations':{'type':'array','items':{'type':'string'}}},
+          'required':['summary','clarifying_questions','candidate_explanations','limitations'],'additionalProperties':False}
+        body={'model':self.model,'instructions':instructions,'input':prompt,
+          'text':{'format':{'type':'json_schema','name':'decision_explanation','schema':schema,'strict':True}}}
         req=self._request(body)
         try:
             with self.opener(req,timeout=self.timeout) as response: raw=json.loads(response.read().decode())
@@ -75,7 +83,14 @@ class AIAdviceClient:
           "Return JSON only: package_ids (array of integer IDs, maximum 5), reasons (object keyed by ID), clarifying_questions (array, maximum 3). "
           "Use only IDs present in the catalog. Return an empty array when there is no defensible match.")
         prompt=json.dumps({'request':request,'catalog':safe_catalog},ensure_ascii=False)
-        body={'model':self.model,'instructions':instructions,'input':prompt}
+        if self.is_local: prompt += '\n所有字符串字段必须使用简体中文。'
+        schema={'type':'object','properties':{
+          'package_ids':{'type':'array','items':{'type':'integer'},'maxItems':5},
+          'reasons':{'type':'object','additionalProperties':{'type':'string'}},
+          'clarifying_questions':{'type':'array','items':{'type':'string'},'maxItems':3}},
+          'required':['package_ids','reasons','clarifying_questions'],'additionalProperties':False}
+        body={'model':self.model,'instructions':instructions,'input':prompt,
+          'text':{'format':{'type':'json_schema','name':'catalog_match','schema':schema,'strict':True}}}
         req=self._request(body)
         try:
             with self.opener(req,timeout=self.timeout) as response: raw=json.loads(response.read().decode())
@@ -94,15 +109,10 @@ class AIAdviceClient:
         except Exception as exc: raise AIAdviceError(f'AI semantic matching unavailable: {exc}') from exc
     def _request(self, body):
         headers={'Content-Type':'application/json'}
-        endpoint=self.endpoint
         if self.is_local:
-            parsed=urlparse(self.endpoint)
-            endpoint=f'{parsed.scheme}://{parsed.netloc}/api/chat'
-            body={'model':body['model'],'stream':False,'think':False,'format':'json',
-              'messages':[{'role':'system','content':body['instructions']},{'role':'user','content':body['input']}],
-              'options':{'temperature':0.1,'num_predict':512}}
+            body={**body,'stream':False,'think':False,'max_output_tokens':768,'temperature':0.1}
         else: headers['Authorization']=f'Bearer {self.api_key}'
-        return Request(endpoint,data=json.dumps(body).encode(),headers=headers,method='POST')
+        return Request(self.endpoint,data=json.dumps(body).encode(),headers=headers,method='POST')
     @staticmethod
     def _parse_json_text(text):
         """Accept plain JSON and common fenced JSON returned by local models."""
