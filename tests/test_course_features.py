@@ -216,10 +216,27 @@ class CourseFeaturesTest(unittest.TestCase):
         self.assertEqual(len(advice['candidate_explanations']),1); self.assertNotIn('test-key',json.dumps(captured['body']))
 
     def test_non_ascii_placeholder_is_not_treated_as_an_api_key(self):
-        client=AIAdviceClient(api_key='请填写真实密钥')
+        client=AIAdviceClient(api_key='请填写真实密钥',endpoint='https://api.openai.com/v1/responses')
         self.assertFalse(client.configured)
         with self.assertRaisesRegex(AIAdviceError,'ASCII'):
             client.match_candidates({},[])
+
+    def test_local_ollama_needs_no_key_or_authorization_header(self):
+        captured={}
+        def opener(req,timeout):
+            captured['headers']=dict(req.header_items())
+            captured['url']=req.full_url; captured['body']=json.loads(req.data.decode())
+            return FakeResponse({'message':{'content':json.dumps({'package_ids':[],'reasons':{},'clarifying_questions':[]})}})
+        client=AIAdviceClient(api_key=None,endpoint='http://localhost:11434/v1/responses',model='qwen3:4b',opener=opener)
+        self.assertTrue(client.configured)
+        client.match_candidates({'query':'test'},[])
+        self.assertNotIn('Authorization',captured['headers'])
+        self.assertEqual(captured['url'],'http://localhost:11434/api/chat')
+        self.assertFalse(captured['body']['think'])
+
+    def test_local_model_fenced_json_is_accepted(self):
+        parsed=AIAdviceClient._parse_json_text('```json\n{"package_ids": []}\n```')
+        self.assertEqual(parsed['package_ids'],[])
 
     def test_ai_semantic_match_can_only_return_real_catalog_ids(self):
         catalog=DecisionService(self.con).candidate_catalog(); valid=catalog[0]['package_id']

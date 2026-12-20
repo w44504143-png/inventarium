@@ -112,12 +112,13 @@ ZH_TRANSLATIONS = {
     "AI unavailable. Deterministic candidates and shortage remain valid.": "AI 当前不可用，规则候选和缺口计算仍然有效。",
     "Rule calculation complete; AI explanation received. Review before confirming.": "规则计算完成，已收到 AI 解释，请核对后确认。",
     "Rule calculation complete; AI unavailable, so fallback results are shown.": "规则计算完成；AI 不可用，当前显示规则回退结果。",
-    "AI Settings": "AI 设置", "OpenAI API key:": "OpenAI API 密钥：",
+    "AI Settings": "AI 设置", "API key (cloud only):": "API 密钥（仅云端）：",
     "AI model:": "AI 模型：", "AI endpoint:": "AI 接口地址：",
-    "The API key is stored only in this workstation's config file.": "API 密钥仅保存在本机配置文件中。",
+    "Local Ollama needs no API key. Cloud keys are stored only on this workstation.": "本地 Ollama 无需 API 密钥；云端密钥仅保存在本机。",
     "The OpenAI API key must contain only ASCII characters and no spaces.": "OpenAI API 密钥只能包含 ASCII 字符且不能有空格。",
     "A valid OpenAI API key has not been configured. Open Settings and enter one.": "尚未配置有效的 OpenAI API 密钥，请打开“设置”填写。",
     "The configured OpenAI API key is invalid. It must contain only ASCII characters and no spaces.": "已配置的 OpenAI API 密钥无效；密钥只能包含 ASCII 字符且不能有空格。",
+    "Ollama is not available. Install/start Ollama and download the configured local model.": "Ollama 当前不可用，请安装或启动 Ollama，并下载所配置的本地模型。",
 }
 
 # Start with the complete vocabulary from the original Chinese learning

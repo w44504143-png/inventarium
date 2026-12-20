@@ -516,8 +516,8 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
         if os.path.exists(path): config.read(path, encoding="utf-8")
         return {
             "api_key": config.get("ai", "api_key", fallback=""),
-            "model": config.get("ai", "ai_model", fallback="gpt-6-luna"),
-            "endpoint": config.get("ai", "ai_endpoint", fallback="https://api.openai.com/v1/responses"),
+            "model": config.get("ai", "ai_model", fallback="qwen3:4b"),
+            "endpoint": config.get("ai", "ai_endpoint", fallback="http://localhost:11434/v1/responses"),
         }
 
     def set_ai_settings(self, api_key: str, model: str, endpoint: str) -> bool:
@@ -527,8 +527,8 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
         if os.path.exists(path): config.read(path, encoding="utf-8")
         if not config.has_section("ai"): config.add_section("ai")
         config.set("ai", "api_key", api_key.strip())
-        config.set("ai", "ai_model", model.strip() or "gpt-6-luna")
-        config.set("ai", "ai_endpoint", endpoint.strip() or "https://api.openai.com/v1/responses")
+        config.set("ai", "ai_model", model.strip() or "qwen3:4b")
+        config.set("ai", "ai_endpoint", endpoint.strip() or "http://localhost:11434/v1/responses")
         try:
             with open(path, "w", encoding="utf-8") as handle: config.write(handle)
             return True

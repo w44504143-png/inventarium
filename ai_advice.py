@@ -3,10 +3,11 @@ import json
 import os
 import configparser
 from urllib.request import Request, urlopen
+from urllib.parse import urlparse
 from app_config import get_config_path
 
-DEFAULT_ENDPOINT = "https://api.openai.com/v1/responses"
-DEFAULT_MODEL = "gpt-6-luna"
+DEFAULT_ENDPOINT = "http://localhost:11434/v1/responses"
+DEFAULT_MODEL = "qwen3:4b"
 
 class AIAdviceError(RuntimeError): pass
 
@@ -28,15 +29,21 @@ class AIAdviceClient:
     @property
     def configured(self):
         """Only advertise credentials that urllib can safely put in a header."""
-        return self._valid_key(self.api_key)
+        return self.is_local or self._valid_key(self.api_key)
+    @property
+    def is_local(self):
+        try: return urlparse(self.endpoint).hostname in {'localhost','127.0.0.1','::1'}
+        except ValueError: return False
     @staticmethod
     def _valid_key(value):
         return bool(value and value.isascii() and not any(ch.isspace() for ch in value))
     @property
     def configuration_error(self):
+        if self.is_local: return 'Ollama is not available. Install/start Ollama and download the configured local model.'
         if not self.api_key: return 'A valid OpenAI API key has not been configured. Open Settings and enter one.'
         return 'The configured OpenAI API key is invalid. It must contain only ASCII characters and no spaces.'
     def _require_configured(self):
+        if self.is_local: return
         if not self.api_key:
             raise AIAdviceError('OPENAI_API_KEY is not configured')
         if not self.api_key.isascii() or any(ch.isspace() for ch in self.api_key):
@@ -51,11 +58,12 @@ class AIAdviceClient:
         instructions=("Respond in Simplified Chinese. Explain laboratory inventory decision-support results. Never change numeric values. Do not give chemical safety, "
           "experimental procedure, purchasing approval, or inventory-write instructions. Return JSON only with summary (string), "
           "clarifying_questions (array, maximum 3), candidate_explanations (array of candidate_id/explanation objects), and limitations (array).")
-        body={'model':self.model,'instructions':instructions,'input':json.dumps(safe,ensure_ascii=False)}
-        req=Request(self.endpoint,data=json.dumps(body).encode(),headers={'Authorization':f'Bearer {self.api_key}','Content-Type':'application/json'},method='POST')
+        prompt=json.dumps(safe,ensure_ascii=False)
+        body={'model':self.model,'instructions':instructions,'input':prompt}
+        req=self._request(body)
         try:
             with self.opener(req,timeout=self.timeout) as response: raw=json.loads(response.read().decode())
-            return self._validate(json.loads(self._output_text(raw)),allowed)
+            return self._validate(self._parse_json_text(self._output_text(raw)),allowed)
         except AIAdviceError: raise
         except Exception as exc: raise AIAdviceError(f'AI advice unavailable: {exc}') from exc
     def match_candidates(self, request, catalog):
@@ -66,21 +74,52 @@ class AIAdviceClient:
         instructions=("Respond in Simplified Chinese. Match the inventory request to catalog entries. Distinguish concentration, specification and packaging; do not silently merge ambiguity. "
           "Return JSON only: package_ids (array of integer IDs, maximum 5), reasons (object keyed by ID), clarifying_questions (array, maximum 3). "
           "Use only IDs present in the catalog. Return an empty array when there is no defensible match.")
-        body={'model':self.model,'instructions':instructions,'input':json.dumps({'request':request,'catalog':safe_catalog},ensure_ascii=False)}
-        req=Request(self.endpoint,data=json.dumps(body).encode(),headers={'Authorization':f'Bearer {self.api_key}','Content-Type':'application/json'},method='POST')
+        prompt=json.dumps({'request':request,'catalog':safe_catalog},ensure_ascii=False)
+        body={'model':self.model,'instructions':instructions,'input':prompt}
+        req=self._request(body)
         try:
             with self.opener(req,timeout=self.timeout) as response: raw=json.loads(response.read().decode())
-            data=json.loads(self._output_text(raw)); ids=[]
+            data=self._parse_json_text(self._output_text(raw)); ids=[]
             for value in data.get('package_ids',[])[:5]:
                 try: value=int(value)
                 except (TypeError,ValueError): continue
                 if value in allowed and value not in ids: ids.append(value)
-            return {'package_ids':ids,'reasons':{str(i):str(data.get('reasons',{}).get(str(i),'')) for i in ids},
+            raw_reasons=data.get('reasons',{})
+            if isinstance(raw_reasons,dict): reasons={str(i):str(raw_reasons.get(str(i),raw_reasons.get(i,''))) for i in ids}
+            elif isinstance(raw_reasons,list): reasons={str(i):str(raw_reasons[n]) if n<len(raw_reasons) else '' for n,i in enumerate(ids)}
+            else: reasons={str(i):'' for i in ids}
+            return {'package_ids':ids,'reasons':reasons,
               'clarifying_questions':[str(x) for x in data.get('clarifying_questions',[])[:3]]}
         except AIAdviceError: raise
         except Exception as exc: raise AIAdviceError(f'AI semantic matching unavailable: {exc}') from exc
+    def _request(self, body):
+        headers={'Content-Type':'application/json'}
+        endpoint=self.endpoint
+        if self.is_local:
+            parsed=urlparse(self.endpoint)
+            endpoint=f'{parsed.scheme}://{parsed.netloc}/api/chat'
+            body={'model':body['model'],'stream':False,'think':False,'format':'json',
+              'messages':[{'role':'system','content':body['instructions']},{'role':'user','content':body['input']}],
+              'options':{'temperature':0.1,'num_predict':512}}
+        else: headers['Authorization']=f'Bearer {self.api_key}'
+        return Request(endpoint,data=json.dumps(body).encode(),headers=headers,method='POST')
+    @staticmethod
+    def _parse_json_text(text):
+        """Accept plain JSON and common fenced JSON returned by local models."""
+        value=text.strip()
+        if value.startswith('```'):
+            value=value.split('\n',1)[1] if '\n' in value else value[3:]
+            if value.endswith('```'): value=value[:-3]
+            value=value.strip()
+        try: return json.loads(value)
+        except json.JSONDecodeError:
+            start=value.find('{'); end=value.rfind('}')
+            if start>=0 and end>start: return json.loads(value[start:end+1])
+            raise AIAdviceError('AI response did not contain valid JSON')
     @staticmethod
     def _output_text(response):
+        if isinstance(response.get('message'),dict) and isinstance(response['message'].get('content'),str):
+            return response['message']['content']
         if isinstance(response.get('output_text'),str): return response['output_text']
         for item in response.get('output',[]):
             if item.get('type')=='message':

@@ -12,9 +12,8 @@ enabled = 1
 name =
 
 [ai]
-# Optional local key. It can also be entered from File > Settings.
-# Keep this file private when a real key is present.
+# Local Ollama needs no key. A cloud key can be entered from File > Settings.
 api_key =
-ai_endpoint = https://api.openai.com/v1/responses
-ai_model = gpt-6-luna
+ai_endpoint = http://localhost:11434/v1/responses
+ai_model = qwen3:4b
 ai_timeout_seconds = 90

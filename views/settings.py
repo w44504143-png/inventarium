@@ -140,7 +140,7 @@ class UI(ChildView):
         ttk.Label(w, text=_("AI Settings"), font=("", 9, "bold")).grid(
             row=r, column=0, columnspan=2, sticky=tk.W, pady=2)
         r += 1
-        ttk.Label(w, text=_("OpenAI API key:")).grid(row=r, column=0, sticky=tk.W, pady=2)
+        ttk.Label(w, text=_("API key (cloud only):")).grid(row=r, column=0, sticky=tk.W, pady=2)
         self.txtAiKey = ttk.Entry(w, textvariable=self.ai_api_key, width=entry_width, show="•")
         self.txtAiKey.grid(row=r, column=1, sticky=tk.W, padx=5, pady=2)
         r += 1
@@ -152,7 +152,7 @@ class UI(ChildView):
         ttk.Entry(w, textvariable=self.ai_endpoint, width=entry_width).grid(
             row=r, column=1, sticky=tk.W, padx=5, pady=2)
         r += 1
-        ttk.Label(w, text=_("The API key is stored only in this workstation's config file."),
+        ttk.Label(w, text=_("Local Ollama needs no API key. Cloud keys are stored only on this workstation."),
                   wraplength=430).grid(row=r, column=0, columnspan=2, sticky=tk.W, pady=(2, 4))
 
         # Buttons
@@ -196,7 +196,9 @@ class UI(ChildView):
     def on_save(self, evt=None):
         """Save settings."""
         key=self.ai_api_key.get().strip()
-        if key and (not key.isascii() or any(ch.isspace() for ch in key)):
+        endpoint=self.ai_endpoint.get().strip()
+        local=endpoint.startswith(('http://localhost:','http://127.0.0.1:'))
+        if not local and key and (not key.isascii() or any(ch.isspace() for ch in key)):
             messagebox.showerror(self.engine.app_title, _("The OpenAI API key must contain only ASCII characters and no spaces."), parent=self)
             return
         if messagebox.askyesno(
