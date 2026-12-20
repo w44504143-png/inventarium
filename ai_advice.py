@@ -4,7 +4,7 @@ import os
 import configparser
 from urllib.request import Request, urlopen
 from urllib.parse import urlparse
-from app_config import get_config_path
+from app_config import get_config_path, read_config
 
 DEFAULT_ENDPOINT = "http://localhost:11434/v1/responses"
 DEFAULT_MODEL = "qwen3:4b"
@@ -14,7 +14,7 @@ class AIAdviceError(RuntimeError): pass
 class AIAdviceClient:
     """Send only validated request/candidate summaries; never receives a database."""
     def __init__(self, api_key=None, endpoint=None, model=None, timeout=90, opener=urlopen):
-        config=configparser.ConfigParser(); config.read(get_config_path())
+        config=read_config(get_config_path())
         saved_api_key=config.get('ai','api_key',fallback='').strip()
         saved_endpoint=config.get('ai','ai_endpoint',fallback=config.get('ai','endpoint',fallback=DEFAULT_ENDPOINT))
         saved_model=config.get('ai','ai_model',fallback=config.get('ai','model',fallback=DEFAULT_MODEL))
@@ -22,8 +22,10 @@ class AIAdviceClient:
         supplied=[api_key,os.getenv('OPENAI_API_KEY'),saved_api_key]
         self.api_key=next((value for value in supplied if self._valid_key(value)),None)
         if self.api_key is None: self.api_key=next((value for value in supplied if value),None)
-        self.endpoint=endpoint or os.getenv('OPENAI_RESPONSES_URL',saved_endpoint)
-        self.model=model or os.getenv('OPENAI_MODEL',saved_model)
+        # Values saved in Inventarium settings are authoritative.  A workstation's
+        # unrelated cloud environment variables must not override local Ollama.
+        self.endpoint=endpoint or saved_endpoint or os.getenv('OPENAI_RESPONSES_URL',DEFAULT_ENDPOINT)
+        self.model=model or saved_model or os.getenv('OPENAI_MODEL',DEFAULT_MODEL)
         self.timeout=int(os.getenv('OPENAI_TIMEOUT_SECONDS',str(saved_timeout)))
         self.opener=opener
     @property

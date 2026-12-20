@@ -25,6 +25,44 @@ USER_CONFIG_DIR = (
     else os.path.expanduser("~/.config/inventarium")
 )
 
+def read_config(path: str) -> configparser.ConfigParser:
+    """Read UTF-8 configs and legacy Windows Chinese (GBK/ANSI) configs."""
+    config = configparser.ConfigParser()
+    if not os.path.exists(path):
+        return config
+    with open(path, "rb") as handle:
+        data = handle.read()
+    last_error = None
+    for encoding in ("utf-8-sig", "gb18030"):
+        try:
+            config.read_string(data.decode(encoding))
+            return config
+        except (UnicodeDecodeError, configparser.Error) as exc:
+            last_error = exc
+            config = configparser.ConfigParser()
+    raise last_error
+
+
+def write_config(config: configparser.ConfigParser, path: str) -> None:
+    """Atomically persist the complete configuration as UTF-8."""
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    temporary = path + ".tmp"
+    with open(temporary, "w", encoding="utf-8", newline="") as handle:
+        config.write(handle)
+        handle.flush()
+    try:
+        os.replace(temporary, path)
+    except OSError:
+        # Some Windows virtual/network filesystems reject atomic replacement.
+        with open(path, "w", encoding="utf-8", newline="") as handle:
+            config.write(handle)
+        try:
+            os.remove(temporary)
+        except OSError:
+            pass
+
 # Application icon (base64 PNG)
 APP_ICON = (
     "iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAC1klEQVR4nO2dQVLjMBQFwxS3"
@@ -106,8 +144,7 @@ def load_db_path() -> str:
         else:
             return None
 
-    config = configparser.ConfigParser()
-    config.read(config_path)
+    config = read_config(config_path)
 
     try:
         db_path = config.get("database", "path")
@@ -135,11 +172,7 @@ def save_db_path(db_path: str) -> bool:
     else:
         config_path = get_config_path()
 
-    config = configparser.ConfigParser()
-
-    # Preserve existing config if present
-    if os.path.exists(config_path):
-        config.read(config_path)
+    config = read_config(config_path)
 
     if "database" not in config:
         config.add_section("database")
@@ -147,20 +180,7 @@ def save_db_path(db_path: str) -> bool:
     config.set("database", "path", db_path)
 
     try:
-        # Create user config directory if needed
-        config_dir = os.path.dirname(config_path)
-        if config_dir and not os.path.exists(config_dir):
-            os.makedirs(config_dir)
-
-        with open(config_path, "w") as f:
-            f.write("[database]\n")
-            f.write("# Percorso del database SQLite\n")
-            f.write("# Può essere relativo alla cartella dell'applicazione o assoluto\n")
-            f.write("# Esempi:\n")
-            f.write("#   path = sql/inventarium.db                    (locale, sviluppo)\n")
-            f.write("#   path = /mnt/share/inventarium/inventarium.db (cartella condivisa)\n")
-            f.write("#   path = //server/share/inventarium.db         (UNC Windows)\n")
-            f.write(f"path = {db_path}\n")
+        write_config(config, config_path)
         return True
     except Exception as e:
         log_to_file(f"Error saving config: {e}", "ERROR")

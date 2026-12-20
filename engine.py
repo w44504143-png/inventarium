@@ -35,7 +35,7 @@ from tools import Tools
 from dbms import DBMS
 from controller import Controller
 from launcher import Launcher
-from app_config import APP_ICON
+from app_config import APP_ICON, get_config_path, read_config, write_config
 from i18n import set_language, _
 from schema_migrations import ensure_schema
 
@@ -435,7 +435,7 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
 
     def _get_config_path(self) -> str:
         """Return full path to config.ini."""
-        return self.get_file("config.ini")
+        return get_config_path()
 
     def is_printer_enabled(self) -> bool:
         """Check if label printing is enabled on this workstation."""
@@ -444,8 +444,7 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
         if not os.path.exists(config_path):
             return True  # Default to enabled
 
-        config = configparser.ConfigParser()
-        config.read(config_path)
+        config = read_config(config_path)
 
         try:
             return config.getboolean("printer", "enabled", fallback=True)
@@ -456,9 +455,7 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
         """Set label printing enabled/disabled on this workstation."""
         config_path = self._get_config_path()
 
-        config = configparser.ConfigParser()
-        if os.path.exists(config_path):
-            config.read(config_path)
+        config = read_config(config_path)
 
         if not config.has_section("printer"):
             config.add_section("printer")
@@ -466,8 +463,7 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
         config.set("printer", "enabled", "1" if enabled else "0")
 
         try:
-            with open(config_path, "w") as f:
-                config.write(f)
+            write_config(config, config_path)
             return True
         except Exception as e:
             self.on_log("set_printer_enabled", e, type(e), __import__(__name__))
@@ -480,8 +476,7 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
         if not os.path.exists(config_path):
             return ""  # Default to system default printer
 
-        config = configparser.ConfigParser()
-        config.read(config_path)
+        config = read_config(config_path)
 
         try:
             return config.get("printer", "name", fallback="")
@@ -492,9 +487,7 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
         """Set the label printer name for this workstation."""
         config_path = self._get_config_path()
 
-        config = configparser.ConfigParser()
-        if os.path.exists(config_path):
-            config.read(config_path)
+        config = read_config(config_path)
 
         if not config.has_section("printer"):
             config.add_section("printer")
@@ -502,8 +495,7 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
         config.set("printer", "name", name.strip())
 
         try:
-            with open(config_path, "w") as f:
-                config.write(f)
+            write_config(config, config_path)
             return True
         except Exception as e:
             self.on_log("set_printer_name", e, type(e), __import__(__name__))
@@ -511,9 +503,8 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
 
     def get_ai_settings(self) -> dict:
         """Return workstation-local OpenAI settings without using the database."""
-        config = configparser.ConfigParser()
         path = self._get_config_path()
-        if os.path.exists(path): config.read(path, encoding="utf-8")
+        config = read_config(path)
         return {
             "api_key": config.get("ai", "api_key", fallback=""),
             "model": config.get("ai", "ai_model", fallback="qwen3:4b"),
@@ -522,15 +513,14 @@ class Engine(DBMS, Controller, Tools, Launcher, metaclass=_EngineMeta):
 
     def set_ai_settings(self, api_key: str, model: str, endpoint: str) -> bool:
         """Persist local AI settings so desktop-shortcut launches can use them."""
-        config = configparser.ConfigParser()
         path = self._get_config_path()
-        if os.path.exists(path): config.read(path, encoding="utf-8")
+        config = read_config(path)
         if not config.has_section("ai"): config.add_section("ai")
         config.set("ai", "api_key", api_key.strip())
         config.set("ai", "ai_model", model.strip() or "qwen3:4b")
         config.set("ai", "ai_endpoint", endpoint.strip() or "http://localhost:11434/v1/responses")
         try:
-            with open(path, "w", encoding="utf-8") as handle: config.write(handle)
+            write_config(config, path)
             return True
         except Exception as exc:
             self.on_log("set_ai_settings", exc, type(exc), __import__(__name__))

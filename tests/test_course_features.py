@@ -3,6 +3,7 @@ import ast
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 import json
 import os
 import time
@@ -12,6 +13,7 @@ from decision_service import DecisionRequest, DecisionService
 from schema_migrations import ensure_schema
 from ai_advice import AIAdviceClient, AIAdviceError
 from views.decision_assistant import UI as DecisionAssistantUI
+from engine import Engine
 from delivery_service import DeliveryCommand, DeliveryService
 from controller import Controller
 from dbms import DBMS
@@ -269,6 +271,26 @@ class CourseFeaturesTest(unittest.TestCase):
         encoded=json.dumps(result)
         self.assertIn('candidates',encoded)
         self.assertNotIn('_result',encoded)
+
+    def test_legacy_gbk_config_is_migrated_and_ai_settings_persist(self):
+        config_path=Path(self.tmp.name)/'config.ini'
+        config_path.write_bytes(('[database]\npath = D:/作业/备份.db\n\n[printer]\nenabled = 1\nname = 标签机\n').encode('gb18030'))
+        engine=object.__new__(Engine)
+        errors=[]; engine.on_log=lambda *args: errors.append(args)
+        with patch('engine.get_config_path',return_value=str(config_path)):
+            self.assertEqual(engine.get_ai_settings()['model'],'qwen3:4b')
+            self.assertTrue(engine.set_ai_settings('', 'qwen3:4b', 'http://localhost:11434/v1/responses'),errors)
+            loaded=engine.get_ai_settings()
+        self.assertEqual(loaded['model'],'qwen3:4b')
+        self.assertEqual(loaded['endpoint'],'http://localhost:11434/v1/responses')
+        migrated=config_path.read_text(encoding='utf-8')
+        self.assertIn('D:/作业/备份.db',migrated)
+        self.assertIn('name = 标签机',migrated)
+        with patch('ai_advice.get_config_path',return_value=str(config_path)), patch.dict(
+          os.environ,{'OPENAI_MODEL':'gpt-6-luna','OPENAI_RESPONSES_URL':'https://api.openai.com/v1/responses'}):
+            client=AIAdviceClient()
+        self.assertEqual(client.model,'qwen3:4b')
+        self.assertEqual(client.endpoint,'http://localhost:11434/v1/responses')
 
     def test_request_metrics_do_not_count_drafts_as_pending_orders(self):
         self.con.close(); ctl=InventoryController(str(self.db)); metrics=ctl.get_dashboard_request_metrics()

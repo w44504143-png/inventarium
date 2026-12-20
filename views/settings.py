@@ -224,9 +224,18 @@ class UI(ChildView):
             self.engine.set_setting("language", lang_code)
 
             # Save printer settings to config.ini (local)
-            self.engine.set_printer_enabled(self.printer_enabled.get())
-            self.engine.set_printer_name(self.barcode_printer.get())
-            self.engine.set_ai_settings(key,self.ai_model.get(),self.ai_endpoint.get())
+            local_results = (
+                self.engine.set_printer_enabled(self.printer_enabled.get()),
+                self.engine.set_printer_name(self.barcode_printer.get()),
+                self.engine.set_ai_settings(key,self.ai_model.get(),self.ai_endpoint.get()),
+            )
+            if not all(local_results):
+                messagebox.showerror(
+                    self.engine.app_title,
+                    _("Local settings could not be saved. Check config.ini permissions."),
+                    parent=self,
+                )
+                return
 
             # Update idle monitor with new timeout
             self._update_monitor()
