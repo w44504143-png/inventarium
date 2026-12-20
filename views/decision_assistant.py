@@ -139,11 +139,10 @@ class UI(ParentView):
         except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),_(str(exc)),parent=self)
     def _display_results(self,results):
         for item in self.tree.get_children(): self.tree.delete(item)
-        self.candidates={}
+        self.candidates=self._candidate_index(results)
         for result in results:
             query=result['request']['query']
             for c in result['candidates']:
-                c['_session_id']=result['session_id']; c['_result']=result; self.candidates[c['candidate_id']]=c
                 basis=c.get('conversion_basis') or {}
                 shortage=_('Cannot determine') if c['shortage'] is None else round(c['shortage'],3)
                 batches=c['batches'] or _('Unknown')
@@ -154,6 +153,10 @@ class UI(ParentView):
         sources=sorted({source for result in results for source in result['data_sources']})
         self.sources.set(_('Data sources:')+' '+', '.join(sources)+'. '+_('Filters: enabled products/packages/batches, in-stock labels, expiration on or after planned date, sent open purchasing items.'))
         self.status.set(_('Multi-material calculation summary').format(items=len(results),count=len(all_candidates),insufficient=insufficient))
+    @staticmethod
+    def _candidate_index(results):
+        """Keep UI navigation references outside the serializable decision result."""
+        return {str(c['candidate_id']):(c,result) for result in results for c in result['candidates']}
     def _load_ai(self,result):
         client=AIAdviceClient()
         try:
@@ -187,16 +190,16 @@ class UI(ParentView):
         if not selected:
             messagebox.showwarning(_('Inventory Decision Assistant'),_('Select a calculated candidate first.'),parent=self); return
         try:
-            c=self.candidates[selected[0]]
-            DecisionService(self.engine.con).confirm(c['_session_id'],selected[0])
-            self.result=c['_result']
+            c,result=self.candidates[selected[0]]
+            DecisionService(self.engine.con).confirm(result['session_id'],selected[0])
+            self.result=result
             self.status.set(_('Suggestion confirmed without business write').format(product=c['product_name']))
             self.stock_button.config(state=tk.NORMAL); self.draft_button.config(state=tk.NORMAL if c.get('shortage') else tk.DISABLED)
         except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),_(str(exc)),parent=self)
 
     def abandon(self):
         selected=self.tree.selection()
-        if selected: self.result=self.candidates[selected[0]]['_result']
+        if selected: self.result=self.candidates[selected[0]][1]
         if not self.result: return
         try:
             DecisionService(self.engine.con).abandon(self.result['session_id'])
@@ -208,7 +211,7 @@ class UI(ParentView):
 
     def create_draft(self):
         selected=self.tree.selection()
-        if selected: self.result=self.candidates[selected[0]]['_result']
+        if selected: self.result=self.candidates[selected[0]][1]
         if not self.result: return
         try:
             request_id=DecisionService(self.engine.con).create_purchase_draft(self.result['session_id'])

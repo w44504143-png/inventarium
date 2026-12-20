@@ -11,6 +11,7 @@ from pathlib import Path
 from decision_service import DecisionRequest, DecisionService
 from schema_migrations import ensure_schema
 from ai_advice import AIAdviceClient, AIAdviceError
+from views.decision_assistant import UI as DecisionAssistantUI
 from delivery_service import DeliveryCommand, DeliveryService
 from controller import Controller
 from dbms import DBMS
@@ -257,6 +258,16 @@ class CourseFeaturesTest(unittest.TestCase):
             def explain(self,result): raise AIAdviceError('offline')
         updated=service.add_ai_advice(result,FailingClient())
         self.assertEqual(updated['ai_status'],'unavailable'); self.assertTrue(updated['candidates'])
+
+    def test_decision_ui_index_does_not_create_circular_json_reference(self):
+        package=self.con.execute('SELECT package_id FROM packages LIMIT 1').fetchone()[0]
+        result=DecisionService(self.con).calculate(DecisionRequest('material',1,datetime.date.today().isoformat(),package))
+        index=DecisionAssistantUI._candidate_index([result])
+        candidate_id=str(result['candidates'][0]['candidate_id'])
+        self.assertIs(index[candidate_id][1],result)
+        encoded=json.dumps(result)
+        self.assertIn('candidates',encoded)
+        self.assertNotIn('_result',encoded)
 
     def test_request_metrics_do_not_count_drafts_as_pending_orders(self):
         self.con.close(); ctl=InventoryController(str(self.db)); metrics=ctl.get_dashboard_request_metrics()
