@@ -163,6 +163,7 @@ ZH_TRANSLATIONS.update({
     "Updated:": "更新日期：",
     "Candidate calculation summary": "共 {count} 个候选，其中 {insufficient} 个存在数据不足。规则版本 {rule}；数据时间 {data_time}。未修改任何业务记录。",
     "Requesting optional AI explanation...": "正在请求可选的 AI 解释……",
+    "Local AI is generating an explanation. This may take 30-60 seconds on CPU.": "本地 AI 正在生成解释，使用 CPU 时通常需要 30～60 秒，请稍候。",
     "Question:": "澄清问题：",
     "Limitation:": "限制：",
     "Suggestion confirmed without business write": "已确认物资“{product}”的建议；未执行出库，也未创建采购申请。",

@@ -131,6 +131,9 @@ class UI(ParentView):
             ))
             if self.use_ai.get():
                 self.status.set(self.status.get()+' '+_('Requesting optional AI explanation...'))
+                self.ai_text.config(state=tk.NORMAL); self.ai_text.delete('1.0',tk.END)
+                self.ai_text.insert('1.0',_('Local AI is generating an explanation. This may take 30-60 seconds on CPU.'))
+                self.ai_text.config(state=tk.DISABLED)
                 snapshot=self.result
                 threading.Thread(target=self._load_ai,args=(snapshot,),daemon=True).start()
         except Exception as exc: messagebox.showerror(_('Inventory Decision Assistant'),_(str(exc)),parent=self)
@@ -157,6 +160,9 @@ class UI(ParentView):
             advice=client.explain(result); outcome=('completed',advice,None,f'AI explanation completed with {client.model}')
         except AIAdviceError as exc:
             outcome=('unavailable',None,str(exc),str(exc))
+        except Exception as exc:
+            error=f'Unexpected local AI error: {exc}'
+            outcome=('unavailable',None,error,error)
         self.after(0,lambda:self._apply_ai(result,outcome))
     def _apply_ai(self,result,outcome):
         if not self.result or self.result['session_id'] != result['session_id']: return

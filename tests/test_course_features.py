@@ -210,7 +210,8 @@ class CourseFeaturesTest(unittest.TestCase):
             answer={'summary':'Use the verified candidate after review.','clarifying_questions':['Confirm unit?'],
               'candidate_explanations':[{'candidate_id':valid,'explanation':'Matches the requested package.'},{'candidate_id':'invented','explanation':'bad'}],
               'limitations':['Human confirmation required.']}
-            return FakeResponse({'output':[{'type':'message','content':[{'type':'output_text','text':json.dumps(answer)}]}]})
+            return FakeResponse({'output':[{'type':'reasoning','summary':[]},
+              {'type':'message','content':[{'type':'output_text','text':json.dumps(answer)}]}]})
         advice=AIAdviceClient(api_key='test-key',model='test-model',opener=opener).explain(result)
         self.assertEqual(advice['summary'],'Use the verified candidate after review.')
         self.assertEqual(len(advice['candidate_explanations']),1); self.assertNotIn('test-key',json.dumps(captured['body']))
