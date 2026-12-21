@@ -16,23 +16,28 @@ exit /b 1
 :use_py
 py -3 -c "import sys; raise SystemExit(0 if sys.version_info >= (3,11) else 1)"
 if errorlevel 1 goto version_error
-py -3 -c "import PIL, barcode, code128" >nul 2>nul
-if errorlevel 1 (
-  echo 正在安装项目依赖，请稍候……
-  py -3 -m pip install -r requirements.txt || goto dependency_error
+if not exist "venv\Scripts\python.exe" (
+  echo 正在创建项目专用 Python 环境……
+  py -3 -m venv venv || goto venv_error
 )
-py -3 inventarium.py
-goto end
+goto run_venv
 
 :use_python
 python -c "import sys; raise SystemExit(0 if sys.version_info >= (3,11) else 1)"
 if errorlevel 1 goto version_error
-python -c "import PIL, barcode, code128" >nul 2>nul
+if not exist "venv\Scripts\python.exe" (
+  echo 正在创建项目专用 Python 环境……
+  python -m venv venv || goto venv_error
+)
+goto run_venv
+
+:run_venv
+"venv\Scripts\python.exe" -c "import tkinter, PIL, barcode, code128" >nul 2>nul
 if errorlevel 1 (
   echo 正在安装项目依赖，请稍候……
-  python -m pip install -r requirements.txt || goto dependency_error
+  "venv\Scripts\python.exe" -m pip install -r requirements.txt || goto dependency_error
 )
-python inventarium.py
+"venv\Scripts\python.exe" inventarium.py
 goto end
 
 :version_error
@@ -42,6 +47,11 @@ exit /b 1
 
 :dependency_error
 echo [错误] 依赖安装失败，请检查网络后运行：python -m pip install -r requirements.txt
+pause
+exit /b 1
+
+:venv_error
+echo [错误] 无法创建 venv。请重新安装 Python，并确保安装了 pip 和 venv。
 pause
 exit /b 1
 
