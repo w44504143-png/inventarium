@@ -27,22 +27,24 @@ Inventarium is designed for small laboratory teams who need a simple, fast, and 
 
 ### Course-project extension
 
-The `course-project-deliverable` branch adds a traceable AI-assisted decision-support vertical slice without replacing the original inventory workflow. On first startup it creates a timestamped database backup and applies idempotent schema migrations for inventory events and decision sessions. The assistant reads only relevant inventory and purchasing data, excludes expired or disabled batches, calculates shortages with ordinary program rules, and never unloads stock or creates an order automatically. When `OPENAI_API_KEY` is configured, the OpenAI Responses API produces clarifying questions and candidate explanations from the validated request and candidate summary. The model cannot access the database or change calculated values. An unavailable AI service does not block deterministic results.
+The `course-project-deliverable` branch adds a traceable AI-assisted decision-support vertical slice without replacing the original inventory workflow. On first startup it creates a timestamped database backup and applies idempotent schema migrations for inventory events and decision sessions. The assistant reads only relevant inventory and purchasing data, excludes expired or disabled batches, calculates shortages with ordinary program rules, and never unloads stock or creates an order automatically. The optional local AI receives only the validated request and candidate summary; it cannot access the database or change calculated values. An unavailable AI service does not block deterministic results.
 
 Primary business pages now open as tabs inside the main window, so switching between stock, requests, deliveries, statistics, master data, and the Decision Assistant does not create multiple desktop windows. Focused create/edit, confirmation, file-selection, and settings dialogs remain modal windows where appropriate.
 
-Optional AI setup on Windows PowerShell:
+The final course-project configuration uses free local AI by default:
 
-```powershell
-$env:OPENAI_API_KEY="your-project-api-key"
-$env:OPENAI_MODEL="gpt-6-luna"  # optional
-python inventarium.py
-```
+- Runtime: Ollama
+- Model: `qwen3:4b`
+- Endpoint: `http://localhost:11434/v1/responses`
+- API key: leave empty
 
-The free default is local Ollama at `http://localhost:11434/v1/responses` with
-`qwen3:4b`; it needs no API key after `ollama pull qwen3:4b`. Cloud settings can
-instead be entered under **File > Settings > AI Settings**. A cloud key is stored
-in the workstation's local `config.ini`; do not commit that file.
+On Windows, double-click `安装本地AI（可选）.bat` to install Ollama and download
+the model, then keep Ollama running while using the Decision Assistant. After the
+model is downloaded, local inference can run without Internet access. Cloud AI is
+optional rather than the default; if it is deliberately enabled, enter its model,
+endpoint, and key under **File > Settings > AI Settings**. Local workstation
+credentials are stored in `config.ini`, which must not be committed or included in
+the source package.
 
 Run the regression tests with:
 
